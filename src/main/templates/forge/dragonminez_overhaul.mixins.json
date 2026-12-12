@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "org.bitwisemadness.dragonminezoverhaul.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "dragonminez_cultivation.mixins.refmap.json",
+  "mixins": [
+    "resources.ResourcePrecisionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

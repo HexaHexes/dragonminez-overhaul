@@ -8,7 +8,7 @@
   "license": "${mod_license}",
   "environment": "*",
   "entrypoints": {
-    "main": ["org.bitwisemadness.examplemod.ExampleMod"]
+    "main": ["org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul"]
   },
   "depends": {
     "fabricloader": ">=${deps_fabric_loader}",

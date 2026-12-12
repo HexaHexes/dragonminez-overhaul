@@ -1,10 +1,10 @@
-package org.bitwisemadness.examplemod;
+package org.bitwisemadness.dragonminezoverhaul;
 
 //? if neoforge {
-import net.neoforged.fml.ModList;
-//?} elif forge {
-/*import net.minecraftforge.fml.ModList;
- *///?} else {
+/*import net.neoforged.fml.ModList;
+*///?} elif forge {
+import net.minecraftforge.fml.ModList;
+ //?} else {
 /*import net.fabricmc.loader.api.FabricLoader;
  *///?}
 
@@ -29,10 +29,10 @@ public final class LoaderAccess {
      */
     public static boolean isLoaded(String modId) {
         //? if neoforge {
-        return ModList.get().isLoaded(modId);
-        //?} elif forge {
         /*return ModList.get().isLoaded(modId);
-         *///?} else {
+        *///?} elif forge {
+        return ModList.get().isLoaded(modId);
+         //?} else {
         /*return FabricLoader.getInstance().isModLoaded(modId);
          *///?}
     }

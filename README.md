@@ -1,108 +1,50 @@
-# Example Mod
+# DragonMine Z: Overhaul
 
-A short, player-facing pitch goes here: one or two sentences on what the mod adds
-or changes, written for someone deciding whether to install it.
+The Dragon Mine Z gameplay overhaul, kept alive by the DragonMine Z addon
+family - a fork of
+[lirou-coder/DragonMineZ-Overhaul](https://github.com/lirou-coder/DragonMineZ-Overhaul)
+that absorbs the full mod, keeps the systems that interest us, and extends
+them where our other addons need a foundation.
 
 ## What it does
 
-- Describe the first mechanic in plain terms.
-- Describe the second mechanic in plain terms.
+- **The stat surface**: the SKP -> **SPD** rework (movement ramp with caps,
+  attack/swim/flight speed, dash and skill cooldowns, ki cast speed),
+  **decimal precision** for resources and stats, and **strike attacks
+  dealing melee damage** with STR as the sole physical-damage stat.
+- **The kept Overhaul systems** - triaged feature by feature from the
+  original (movement and Dynamic Growth first, then class/race identities,
+  strike clashes, technique tiers, fusion, prestige and the rest; the
+  keep/drop table lives in this repo's issue #1).
+- **Replaces overlapping features**: where a kept piece overlaps DMZ
+  Sparking (prestige UI, stats frame, Fusion Reborn, training), this mod's
+  version takes over - never both at once.
+
+`dragonminez-cultivation` (realms, meditation, alchemy) builds on this mod's
+stat surface - that dependency points one way, and this mod never needs
+realms to work on its own.
 
 ## Dependencies
 
 | | Mod | Why |
 |---|---|---|
 | Required | Minecraft | — |
-| Required | NeoForge | — |
-| Optional | Example Library | What breaks or is missing without it |
+| Required | Forge | — |
+| Required | DragonMine Z | The mod this addon extends (1.20.1-2.2.1 pack build) |
+| Optional | DMZ Sparking | Overlapping features are replaced by this mod where both exist |
 
-## In-game config editing
+## Status
 
-Mods built with this template can be edited in-game with
-[Configured](https://www.curseforge.com/minecraft/mc-mods/configured) - install
-it like any other mod; it adds no code to this one. Open the mod list, select a
-mod, press Config, and change values directly: Configured writes through
-NeoForge's config system, so a reload applies the new values without restarting
-the game.
-
-This template pre-wires the config-screen background in
-`src/main/templates/META-INF/neoforge.mods.toml`
-(`[modproperties.${mod_id}] configuredBackground`) - point it at any texture you
-like. Note Configured only shows a menu for mods that actually register a
-config: a template-derived mod with no registered settings has nothing to show.
-
-## Using this template
-
-This repository is a **template** for new NeoForge mods in this org. To start a
-mod from it: create a new repository from this template (or copy the folder),
-then work through the **rename checklist** below. Every step is mechanical.
-
-### Rename checklist
-
-The mod's identity is deliberately concentrated so a rename touches a handful of
-known places. Search the repo for each of these before you start.
-
-1. **`gradle.properties`**: set `mod_id`, `mod_name`, `mod_version`,
-   `mod_group_id`, `mod_authors`, `mod_description`. This is the single source
-   of truth: `build.gradle` reads these, and the `neoforge.mods.toml`
-   placeholders are filled from them at build time.
-2. **`settings.gradle`**: set `rootProject.name` to the same value as `mod_id`.
-3. **`build.gradle`**: `archivesName` reads `mod_id` plus the loader line
-   (`loader_id` + `minecraft_version`), giving the org-standard jar name
-   `<mod_id>-<loader>-<mc_version>-<version>.jar`. Leave it unless you want a
-   jar name that differs from that formula.
-4. **Default branch**: it is `main` - the one-tree rule. A repo created from
-   this template already has it; otherwise rename the branch (`gh api -X POST
-   repos/HexaHexes/<repo-name>/branches/<old>/rename -f new_name=main`) before
-   the first PR, and update the rulesets' ref patterns to `main` - ruleset
-   patterns do NOT follow a rename (observed in the 2026-12-08 rename).
-5. **Java package**: move `src/main/java/org/bitwisemadness/examplemod/` and
-   `src/gametest/java/org/bitwisemadness/examplemod/` to your new
-   `mod_group_id` path, and update the `package` declarations.
-6. **`ExampleMod.MOD_ID`**: set the constant to the new `mod_id`. It is the
-   value `@Mod` is annotated with, and it must match `mod_id` exactly.
-7. **Mixins config**: rename `src/main/resources/examplemod.mixins.json` to
-   `<mod_id>.mixins.json`, and set its `package` to your mixin package. The
-   `[[mixins]]` entry in `src/main/templates/META-INF/neoforge.mods.toml`
-   already references it by `${mod_id}.mixins.json`.
-   See [`docs/mixin-rules.md`](docs/mixin-rules.md) for the mixin rules:
-   no inherited-member `@Shadow`s, no refmap, and how to verify client mixins
-   (CI never loads the `client` array).
-8. **GameTest template structure**: if you keep the smoke test, the structure
-   lives at `src/gametest/resources/data/<mod_id>/structure/empty.nbt`; move it
-   under your new mod id. The smoke test's `@GameTest(template = "empty")`
-   resolves it.
-9. **`agents/REPO.md`**: fill in the repo header (repo, mod id, loader line,
-   jar name), the
-   description, the dependencies, the test line and the gotchas. Do not edit
-   `agents/AGENTS.md`: it is pulled verbatim from the template repo and only
-   changes there.
-10. **Publishing block in `build.gradle`**: set the GitHub Packages URL in the
-    `publishing` block to this repository
-    (`https://maven.pkg.github.com/HexaHexes/<repo-name>`); the artifactId and the
-    pom metadata already read from `gradle.properties`.
-11. **`NOTICE`**: replace `<project name>` with the mod name and add attribution
-    for anything the mod reads through public APIs or includes. The file is
-    mandatory and must never be deleted.
-
-Search for leftovers before your first build:
-
-```
-examplemod
-Example Mod
-org.bitwisemadness.examplemod
-```
-
-All three should return nothing once the rename is complete.
-
-## Credits
-
-- Built on [NeoForge](https://neoforged.net/).
+Early development: the fork's identity, build and stat-surface foundation
+are in place (decimal resource pipeline with a configurable rounding step,
+mixin infrastructure proven by GameTest); the Overhaul feature absorption
+runs from this repo's issues.
 
 ## License
 
-GNU Lesser General Public License v2.1 — see [`LICENSE`](LICENSE).
-Copyright (c) 2026 Bitwise Madness.
+GNU General Public License v3.0 — see [`LICENSE`](LICENSE).
+Based on Dragon Mine Z: Overhaul by lirou-coder; see [`NOTICE`](NOTICE) for
+the full attribution. Copyright (c) 2026 Bitwise Madness.
 
 ## AI disclosure
 
