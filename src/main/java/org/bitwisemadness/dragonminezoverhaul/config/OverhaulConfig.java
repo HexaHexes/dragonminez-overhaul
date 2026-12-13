@@ -48,6 +48,8 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue SPEED_ATTACK_INCREASE_CAP;
     private static final ForgeConfigSpec.DoubleValue SPEED_COMBAT_CURVE_REFERENCE;
     private static final ForgeConfigSpec.DoubleValue SPEED_WEIGHT_PENALTY_MAX;
+    private static final ForgeConfigSpec.BooleanValue SPEED_FLUID_RUN;
+    private static final ForgeConfigSpec.DoubleValue SPEED_FLUID_RUN_THRESHOLD;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -123,6 +125,13 @@ public final class OverhaulConfig {
                 .comment("Maximum fraction the weight/gravity penalty may shave off",
                         "the speed caps: 0.3 = overweight costs up to 30%.")
                 .defineInRange("weightPenaltyMax", 0.3D, 0.0D, 1.0D);
+        SPEED_FLUID_RUN = builder
+                .comment("When true, sprinting fast enough skims across water and lava.")
+                .define("fluidRunEnabled", true);
+        SPEED_FLUID_RUN_THRESHOLD = builder
+                .comment("Total speed percent (100 = base) needed to skim: 500 = a",
+                        "5x speed build starts running on fluids.")
+                .defineInRange("fluidRunThresholdPercent", 500.0D, 100.0D, 100000.0D);
         builder.pop();
         SPEC = builder.build();
     }
@@ -228,6 +237,15 @@ public final class OverhaulConfig {
         return SPEC.isLoaded() ? SPEED_COMBAT_CURVE_REFERENCE.get() : 10000.0D;
     }
 
+    /** @return whether fast sprinting skims across fluids */
+    public static boolean speedFluidRunEnabled() {
+        return !SPEC.isLoaded() || SPEED_FLUID_RUN.get();
+    }
+
+    /** @return the total-speed percent needed to skim */
+    public static double speedFluidRunThreshold() {
+        return SPEC.isLoaded() ? SPEED_FLUID_RUN_THRESHOLD.get() : 500.0D;
+    }
     /** @return the max cap fraction the weight penalty may remove */
     public static double speedWeightPenaltyMax() {
         return SPEC.isLoaded() ? SPEED_WEIGHT_PENALTY_MAX.get() : 0.3D;

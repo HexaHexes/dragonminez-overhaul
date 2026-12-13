@@ -126,6 +126,9 @@ public final class SpeedRevampEvents {
         double moveBonus = SpeedRamp.ramped(cappedMove, baseCap, progress, sprinting);
         setModifier(moveSpeed, MOVE_UUID, MOVE_NAME, moveBonus / 100.0D);
 
+        // Fluid running rides the same total speed (WP2d).
+        FluidRun.apply(player, 100.0D + moveBonus);
+
         // Swim: the SPD/STR average, soft-capped; no sprint ramp.
         double rawSwim = SpeedRamp.scaledBonusPercent((spd + str) / 2.0D,
                 reference, referenceBonus) * OverhaulConfig.speedSwimMultiplier();
