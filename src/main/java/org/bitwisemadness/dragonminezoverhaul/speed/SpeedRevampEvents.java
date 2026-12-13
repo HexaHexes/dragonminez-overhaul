@@ -114,12 +114,15 @@ public final class SpeedRevampEvents {
             state.ticks = Math.max(0, state.ticks - OverhaulConfig.speedRampDecay());
         }
         double progress = SpeedRamp.progress(state.ticks, effectiveTicks);
-        double baseCap = OverhaulConfig.speedBaseCapPercent();
+        // Weight/gravity shave the caps (WP2c): the heavier the load,
+        // the less of the curve is reachable.
+        double weight = SpeedCurves.weightFactor(player);
+        double baseCap = OverhaulConfig.speedBaseCapPercent() * weight;
 
         // Movement: raw -> soft cap -> sprint ramp.
         double rawMove = spdPercent * OverhaulConfig.speedMovementMultiplier();
         double cappedMove = SpeedRamp.softCap(rawMove,
-                OverhaulConfig.speedMovementSoftCap(), overflow);
+                OverhaulConfig.speedMovementSoftCap() * weight, overflow);
         double moveBonus = SpeedRamp.ramped(cappedMove, baseCap, progress, sprinting);
         setModifier(moveSpeed, MOVE_UUID, MOVE_NAME, moveBonus / 100.0D);
 
@@ -127,7 +130,7 @@ public final class SpeedRevampEvents {
         double rawSwim = SpeedRamp.scaledBonusPercent((spd + str) / 2.0D,
                 reference, referenceBonus) * OverhaulConfig.speedSwimMultiplier();
         double swimBonus = SpeedRamp.softCap(rawSwim,
-                OverhaulConfig.speedSwimSoftCap(), overflow);
+                OverhaulConfig.speedSwimSoftCap() * weight, overflow);
         setModifier(swimSpeed, SWIM_UUID, SWIM_NAME, swimBonus / 100.0D);
 
         // Attack: SPD minus half STR (heavy hitters swing slower), floored.

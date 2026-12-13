@@ -46,6 +46,10 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRamp;
+import org.bitwisemadness.dragonminezoverhaul.speed.SpeedCurves;
+import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
+import com.dragonminez.common.events.DMZEvent;
+import com.dragonminez.common.stats.techniques.KiAttackData;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
 
 /**
@@ -238,6 +242,49 @@ public final class SmokeGameTests {
             throw new IllegalStateException("the ramp must lift the modifier above the"
                     + " base cap while sprinting, got "
                     + (ramped == null ? "no modifier" : ramped.getAmount()));
+        }
+        helper.succeed();
+    }
+    /**
+     * WP2c combat curves: the log approach curve (half the cap exactly
+     * at the reference), its guards, tick reduction never below 1, the
+     * null-safe weight factor, and the ki-fire event shrinking a 100-tick
+     * cooldown to 63 at SPD 10000 / full power release (0.375 reduction
+     * -> round(62.5)).
+     */
+    @GameTest(template = "empty")
+    public static void spd_combat_curves(GameTestHelper helper) {
+        double half = SpeedCurves.defenseStyleEffect(10000.0D, 10000.0D, 0.75D);
+        if (Math.abs(half - 0.375D) > 1.0E-9D) {
+            throw new IllegalStateException("at the reference the effect must be half"
+                    + " the cap (0.375), got " + half);
+        }
+        if (SpeedCurves.defenseStyleEffect(0.0D, 10000.0D, 0.75D) != 0.0D
+                || SpeedCurves.defenseStyleEffect(50.0D, 10000.0D, 0.0D) != 0.0D
+                || SpeedCurves.defenseStyleEffect(Double.NaN, 10000.0D, 0.75D) != 0.0D) {
+            throw new IllegalStateException("curve guards must return 0");
+        }
+        if (SpeedCurves.reduceTicks(100, 0.75D) != 25
+                || SpeedCurves.reduceTicks(3, 0.99D) != 1) {
+            throw new IllegalStateException("tick reduction must be exact and never"
+                    + " drop a cooldown below 1 tick");
+        }
+        if (SpeedCurves.weightFactor(null) != 1.0D) {
+            throw new IllegalStateException("no player means no weight penalty");
+        }
+
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        data.getStats().setStrikePower(10000);
+        data.getResources().setPowerRelease(100);
+        DMZEvent.KiAttackFireEvent event = new DMZEvent.KiAttackFireEvent(
+                player, data, new KiAttackData(), 1.0F, 100);
+        SpdCombatScalingEvents.onKiAttackFire(event);
+        if (event.getCooldownTicks() != 63) {
+            throw new IllegalStateException("expected 63 ticks after a 0.375 reduction"
+                    + " of 100, got " + event.getCooldownTicks());
         }
         helper.succeed();
     }

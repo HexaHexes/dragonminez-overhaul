@@ -44,6 +44,10 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue SPEED_OVERFLOW_EFFICIENCY;
     private static final ForgeConfigSpec.IntValue SPEED_RAMP_TICKS;
     private static final ForgeConfigSpec.IntValue SPEED_RAMP_DECAY;
+    private static final ForgeConfigSpec.DoubleValue SPEED_COOLDOWN_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_ATTACK_INCREASE_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_COMBAT_CURVE_REFERENCE;
+    private static final ForgeConfigSpec.DoubleValue SPEED_WEIGHT_PENALTY_MAX;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -104,6 +108,21 @@ public final class OverhaulConfig {
         SPEED_RAMP_DECAY = builder
                 .comment("Ramp ticks lost per tick spent not sprinting.")
                 .defineInRange("rampDecayTicks", 1, 1, 1000000);
+        SPEED_COOLDOWN_CAP = builder
+                .comment("Maximum ki-attack cooldown reduction from SPD: 0.75 = 75%.")
+                .defineInRange("cooldownReductionCap", 0.75D, 0.0D, 1.0D);
+        SPEED_ATTACK_INCREASE_CAP = builder
+                .comment("Maximum ki attack speed increase from SPD: 0.75 = +75%.")
+                .defineInRange("attackSpeedIncreaseCap", 0.75D, 0.0D, 100.0D);
+        SPEED_COMBAT_CURVE_REFERENCE = builder
+                .comment("SPD value at the half-way point of the log curve feeding",
+                        "cooldown reduction and attack speed (at the reference the",
+                        "effect is exactly half the cap).")
+                .defineInRange("combatCurveReference", 10000.0D, 1.0D, 1.0E9D);
+        SPEED_WEIGHT_PENALTY_MAX = builder
+                .comment("Maximum fraction the weight/gravity penalty may shave off",
+                        "the speed caps: 0.3 = overweight costs up to 30%.")
+                .defineInRange("weightPenaltyMax", 0.3D, 0.0D, 1.0D);
         builder.pop();
         SPEC = builder.build();
     }
@@ -194,6 +213,25 @@ public final class OverhaulConfig {
         return SPEC.isLoaded() ? SPEED_RAMP_TICKS.get() : 80;
     }
 
+    /** @return the max ki-attack cooldown reduction from SPD */
+    public static double speedCooldownCap() {
+        return SPEC.isLoaded() ? SPEED_COOLDOWN_CAP.get() : 0.75D;
+    }
+
+    /** @return the max ki attack speed increase from SPD */
+    public static double speedAttackIncreaseCap() {
+        return SPEC.isLoaded() ? SPEED_ATTACK_INCREASE_CAP.get() : 0.75D;
+    }
+
+    /** @return the log-curve reference for combat effects */
+    public static double speedCombatCurveReference() {
+        return SPEC.isLoaded() ? SPEED_COMBAT_CURVE_REFERENCE.get() : 10000.0D;
+    }
+
+    /** @return the max cap fraction the weight penalty may remove */
+    public static double speedWeightPenaltyMax() {
+        return SPEC.isLoaded() ? SPEED_WEIGHT_PENALTY_MAX.get() : 0.3D;
+    }
     /** @return ramp ticks lost per tick not sprinting */
     public static int speedRampDecay() {
         return SPEC.isLoaded() ? SPEED_RAMP_DECAY.get() : 1;
