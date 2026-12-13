@@ -29,3 +29,12 @@ mandatory = true
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
+
+# DragonMine Z is what this addon extends (its stats are reworked here);
+# AFTER keeps our lang overrides loading after DMZ's own keys.
+[[dependencies.${mod_id}]]
+modId = "dragonminez"
+mandatory = true
+versionRange = "[2.2.1,)"
+ordering = "AFTER"
+side = "BOTH"
