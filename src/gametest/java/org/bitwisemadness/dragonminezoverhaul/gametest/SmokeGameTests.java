@@ -48,6 +48,7 @@ import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRamp;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedCurves;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
+import org.bitwisemadness.dragonminezoverhaul.speed.FluidRun;
 import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.stats.techniques.KiAttackData;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
@@ -286,6 +287,70 @@ public final class SmokeGameTests {
             throw new IllegalStateException("expected 63 ticks after a 0.375 reduction"
                     + " of 100, got " + event.getCooldownTicks());
         }
+        helper.succeed();
+    }
+    /**
+     * WP2d pending cooldown reductions: remembered before the cooldown
+     * exists, applied on the first live tick (100 -> 50 at 0.5), aged
+     * out when the cooldown never starts.
+     */
+    @GameTest(template = "empty")
+    public static void pending_cooldown_reduction(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        SpdCombatScalingEvents.remember(player.getUUID(), "TEST_CD", 0.5D, 120);
+        if (!SpdCombatScalingEvents.hasPending(player.getUUID(), "TEST_CD")) {
+            throw new IllegalStateException("the reduction must be queued");
+        }
+        // Cooldown not live yet: the memory ages but survives.
+        SpdCombatScalingEvents.tickPending(player);
+        if (!SpdCombatScalingEvents.hasPending(player.getUUID(), "TEST_CD")) {
+            throw new IllegalStateException("an inactive cooldown must keep waiting");
+        }
+        // Cooldown goes live: first tick applies the reduction exactly.
+        data.getCooldowns().setCooldown("TEST_CD", 100);
+        SpdCombatScalingEvents.tickPending(player);
+        if (SpdCombatScalingEvents.hasPending(player.getUUID(), "TEST_CD")) {
+            throw new IllegalStateException("a applied reduction must leave the queue");
+        }
+        if (data.getCooldowns().getCooldown("TEST_CD") != 50) {
+            throw new IllegalStateException("expected 50 ticks after a 0.5 reduction"
+                    + " of 100, got " + data.getCooldowns().getCooldown("TEST_CD"));
+        }
+        // A memory whose cooldown never starts expires instead.
+        SpdCombatScalingEvents.remember(player.getUUID(), "TEST_CD2", 0.5D, 1);
+        SpdCombatScalingEvents.tickPending(player);
+        if (SpdCombatScalingEvents.hasPending(player.getUUID(), "TEST_CD2")) {
+            throw new IllegalStateException("an expired memory must leave the queue");
+        }
+        SpdCombatScalingEvents.clearAll();
+        helper.succeed();
+    }
+
+    /**
+     * WP2d fluid running gates: below threshold, not sprinting, and no
+     * fluid under the feet all leave no skim state - the surface
+     * mechanics themselves need a fluid block (manual check).
+     */
+    @GameTest(template = "empty")
+    public static void fluid_run_gate(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        FluidRun.apply(player, 100.0D);
+        if (FluidRun.hasVisuals(player)) {
+            throw new IllegalStateException("below threshold must not skim");
+        }
+        FluidRun.apply(player, 600.0D);
+        if (FluidRun.hasVisuals(player)) {
+            throw new IllegalStateException("walking must not skim");
+        }
+        player.setSprinting(true);
+        FluidRun.apply(player, 600.0D);
+        if (FluidRun.hasVisuals(player)) {
+            throw new IllegalStateException("no fluid under the feet must not skim");
+        }
+        FluidRun.clearAll();
         helper.succeed();
     }
 }

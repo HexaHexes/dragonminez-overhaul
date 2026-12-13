@@ -50,6 +50,9 @@ public final class DragonMineZOverhaul {
         ModAttributes.register(FMLJavaModLoadingContext.get().getModEventBus());
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onKiAttackFire);
+        MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onStrikeCast);
+        MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onPlayerDash);
+        MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::reducePendingCooldowns);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerRespawn);
         LOGGER.info("DragonMine Z: Overhaul initialized");
