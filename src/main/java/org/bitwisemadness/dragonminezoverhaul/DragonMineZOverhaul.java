@@ -10,6 +10,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.common.MinecraftForge;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
+import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
  //?} else {
@@ -48,6 +49,7 @@ public final class DragonMineZOverhaul {
     public DragonMineZOverhaul() {
         OverhaulConfig.register();
         ModAttributes.register(FMLJavaModLoadingContext.get().getModEventBus());
+        OverhaulNetwork.register();
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onKiAttackFire);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onStrikeCast);

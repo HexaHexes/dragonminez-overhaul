@@ -48,6 +48,9 @@ import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRamp;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedCurves;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
+import org.bitwisemadness.dragonminezoverhaul.speed.CombatFlightDash;
+import com.dragonminez.common.stats.character.Cooldowns;
+import com.dragonminez.common.stats.character.Status;
 import org.bitwisemadness.dragonminezoverhaul.speed.FluidRun;
 import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.stats.techniques.KiAttackData;
@@ -351,6 +354,57 @@ public final class SmokeGameTests {
             throw new IllegalStateException("no fluid under the feet must not skim");
         }
         FluidRun.clearAll();
+        helper.succeed();
+    }
+    /**
+     * WP2e combat-flight double dash: gated on fly + combat flight,
+     * consumed-but-inert without the first dash on cooldown, and - with
+     * DASH_ACTIVE live - pays the ki cost, starts both dash cooldowns,
+     * clears DASH_ACTIVE and throws the player forward.
+     */
+    @GameTest(template = "empty")
+    public static void combat_flight_dash(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        data.getStatus().setHasCreatedCharacter(true);
+
+        // Gate: no fly skill -> the input is not consumed at all.
+        if (CombatFlightDash.tryDoubleDash(player, 1.0F, 0.0F, data)) {
+            throw new IllegalStateException("without the fly skill nothing may be consumed");
+        }
+        // Gate: fly but search flight -> still not consumed.
+        data.getSkills().registerDefaultSkill("fly", 5);
+        data.getSkills().getSkill("fly").setActive(true);
+        if (CombatFlightDash.tryDoubleDash(player, 1.0F, 0.0F, data)) {
+            throw new IllegalStateException("search flight must not consume the input");
+        }
+        // Combat flight, but no first dash on cooldown -> consumed, inert.
+        data.getStatus().setFlightMode(Status.FLIGHT_COMBAT);
+        data.getResources().setCurrentEnergy(1000.0F);
+        if (!CombatFlightDash.tryDoubleDash(player, 1.0F, 0.0F, data)) {
+            throw new IllegalStateException("combat flight must consume the input");
+        }
+        if (data.getCooldowns().getCooldown(Cooldowns.DOUBLEDASH_CD) > 0) {
+            throw new IllegalStateException("without DASH_ACTIVE no dash may happen");
+        }
+        // The real double: first dash on cooldown -> burst happens.
+        data.getCooldowns().addCooldown(Cooldowns.DASH_ACTIVE, 20);
+        if (!CombatFlightDash.tryDoubleDash(player, 1.0F, 0.0F, data)) {
+            throw new IllegalStateException("the double dash must consume the input");
+        }
+        if (data.getCooldowns().getCooldown(Cooldowns.DOUBLEDASH_CD) <= 0
+                || data.getCooldowns().hasCooldown(Cooldowns.DASH_ACTIVE)) {
+            throw new IllegalStateException("the double must start both dash cooldowns"
+                    + " and clear DASH_ACTIVE");
+        }
+        if (data.getResources().getCurrentEnergy() >= 1000.0F) {
+            throw new IllegalStateException("the ki cost must be paid");
+        }
+        if (player.getDeltaMovement().lengthSqr() <= 1.0E-6D) {
+            throw new IllegalStateException("the dash must throw the player forward");
+        }
         helper.succeed();
     }
 }
