@@ -7,5 +7,6 @@
     "gui.dragonminez.customization.stat.skp.title":  "Speed",
     "gui.dragonminez.character_stats.strike_damage.tooltip1":  "Damage dealt with strike attacks - strike attacks inflict melee damage.",
     "gui.dragonminez.character_stats.strike_damage.tooltip2":  "Scaled by Strength, like all physical damage (+%s per point).",
-    "attribute.dragonminez.strike_power":  "SPD"
+    "attribute.dragonminez.strike_power":  "SPD",
+    "gui.dragonminez_overhaul.spiritual.display":  "Spiritual: %s"
 }
