@@ -37,11 +37,16 @@ import com.dragonminez.common.stats.StatsData;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
+import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRamp;
+import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
 
 /**
  * Smoke test (forge variant): proves the mod loads and the GameTest harness
@@ -122,6 +127,119 @@ public final class SmokeGameTests {
         helper.succeed();
     }
 
+    /**
+     * The SPD speed curve as pure math (WP2b): reference conversion,
+     * soft-cap squeeze, quadratic sprint ramp, attack floor.
+     */
+    @GameTest(template = "empty")
+    public static void speed_bonus_curve(GameTestHelper helper) {
+        // Reference: SPD 10000 at reference 10000 / bonus 0.5 -> +50%.
+        if (Math.abs(SpeedRamp.scaledBonusPercent(10000.0D, 10000.0D, 0.5D) - 50.0D)
+                > 1.0E-9D) {
+            throw new IllegalStateException("reference conversion must yield 50%");
+        }
+        // Soft cap: below passes through, above squeezes the overflow.
+        if (Math.abs(SpeedRamp.softCap(500.0D, 1200.0D, 0.0005D) - 500.0D) > 1.0E-9D
+                || Math.abs(SpeedRamp.softCap(2000.0D, 1200.0D, 0.0005D) - 1200.4D)
+                > 1.0E-9D) {
+            throw new IllegalStateException("soft cap must pass through below and apply"
+                    + " 0.0005 efficiency to the 800 overflow (got "
+                    + SpeedRamp.softCap(2000.0D, 1200.0D, 0.0005D) + ")");
+        }
+        // Ramp: at/below base cap always available; without sprint pinned
+        // to the base cap; with sprint filled quadratically.
+        if (Math.abs(SpeedRamp.ramped(80.0D, 100.0D, 1.0D, false) - 80.0D) > 1.0E-9D
+                || Math.abs(SpeedRamp.ramped(180.0D, 100.0D, 1.0D, false) - 100.0D)
+                > 1.0E-9D
+                || Math.abs(SpeedRamp.ramped(180.0D, 100.0D, 0.5D, true) - 120.0D)
+                > 1.0E-9D
+                || Math.abs(SpeedRamp.ramped(180.0D, 100.0D, 1.0D, true) - 180.0D)
+                > 1.0E-9D) {
+            throw new IllegalStateException("ramp curve must be passthrough / base-cap"
+                    + " / quadratic (100 + 80 x 0.25 = 120 at half progress)");
+        }
+        // Attack: SPD 50% - STR 40% x 0.5 = 30%; a 0/100 split floors at
+        // (0.6 - 1) x 100 = -40 instead of -50; no-melee-decrease ignores STR.
+        if (Math.abs(SpeedRamp.attackBonusPercent(50.0D, 40.0D, true, 0.6D) - 30.0D)
+                > 1.0E-9D
+                || Math.abs(SpeedRamp.attackBonusPercent(0.0D, 100.0D, true, 0.6D)
+                - (-40.0D)) > 1.0E-9D
+                || Math.abs(SpeedRamp.attackBonusPercent(0.0D, 100.0D, false, 0.6D))
+                > 1.0E-9D) {
+            throw new IllegalStateException("attack curve must offset STR by half and"
+                    + " floor at the configured maximum decrease");
+        }
+        // Progress clamps to [0, 1].
+        if (SpeedRamp.progress(99999.0D, 80.0D) != 1.0D
+                || SpeedRamp.progress(-5.0D, 80.0D) != 0.0D) {
+            throw new IllegalStateException("ramp progress must clamp to [0, 1]");
+        }
+        helper.succeed();
+    }
 
+    /**
+     * SPD drives the three speed modifiers end-to-end (WP2b): at SPD
+     * 10000 the movement modifier is +50% (under the base cap, so the
+     * ramp is irrelevant), swim +12.5% (SPD/STR average halved by the
+     * swim multiplier), attack +50%; a huge SPD without sprinting sits at
+     * the base cap, and sprinting ticks the ramp open above it.
+     */
+    @GameTest(template = "empty")
+    public static void speed_modifiers_apply(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        data.getStatus().setHasCreatedCharacter(true);
+        data.getStats().setStrikePower(10000);
+        data.getStats().setStrength(0);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+
+        AttributeModifier move = player.getAttribute(Attributes.MOVEMENT_SPEED)
+                .getModifier(SpeedRevampEvents.MOVE_UUID);
+        AttributeModifier swim = player.getAttribute(ForgeMod.SWIM_SPEED.get())
+                .getModifier(SpeedRevampEvents.SWIM_UUID);
+        AttributeModifier attack = player.getAttribute(Attributes.ATTACK_SPEED)
+                .getModifier(SpeedRevampEvents.ATTACK_UUID);
+        if (move == null || Math.abs(move.getAmount() - 0.5D) > 1.0E-9D) {
+            throw new IllegalStateException("expected +50% movement at SPD 10000, got "
+                    + (move == null ? "no modifier" : move.getAmount()));
+        }
+        if (swim == null || Math.abs(swim.getAmount() - 0.125D) > 1.0E-9D) {
+            throw new IllegalStateException("expected +12.5% swim (average 5000, x0.5"
+                    + " multiplier), got " + (swim == null ? "no modifier" : swim.getAmount()));
+        }
+        if (attack == null || Math.abs(attack.getAmount() - 0.5D) > 1.0E-9D) {
+            throw new IllegalStateException("expected +50% attack at SPD 10000 / STR 0,"
+                    + " got " + (attack == null ? "no modifier" : attack.getAmount()));
+        }
+
+        // A huge SPD without sprinting is pinned at the base cap (100%).
+        data.getStats().setStrikePower(300000);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        AttributeModifier capped = player.getAttribute(Attributes.MOVEMENT_SPEED)
+                .getModifier(SpeedRevampEvents.MOVE_UUID);
+        if (capped == null || Math.abs(capped.getAmount() - 1.0D) > 1.0E-9D) {
+            throw new IllegalStateException("expected the base cap (100%) without"
+                    + " sprinting, got " + (capped == null ? "no modifier" : capped.getAmount()));
+        }
+
+        // Sprinting builds the ramp; the modifier climbs above the cap.
+        player.setSprinting(true);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        if (SpeedRevampEvents.currentRampTicks(player) != 2) {
+            throw new IllegalStateException("expected 2 ramp ticks after two sprinting"
+                    + " applications, got " + SpeedRevampEvents.currentRampTicks(player));
+        }
+        AttributeModifier ramped = player.getAttribute(Attributes.MOVEMENT_SPEED)
+                .getModifier(SpeedRevampEvents.MOVE_UUID);
+        if (ramped == null || ramped.getAmount() <= 1.0D) {
+            throw new IllegalStateException("the ramp must lift the modifier above the"
+                    + " base cap while sprinting, got "
+                    + (ramped == null ? "no modifier" : ramped.getAmount()));
+        }
+        helper.succeed();
+    }
 }
 //?}

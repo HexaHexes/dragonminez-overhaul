@@ -1,0 +1,13 @@
+DragonMine Z: Overhaul - attribution
+
+The speed surface (config keys under "speed", the SPD movement/attack/
+swim curve in org.bitwisemadness.dragonminezoverhaul.speed) derives its
+curve design from DragonMineZ-Overhaul by Lirou Mage
+(https://github.com/lirou-coder/DragonMineZ-Overhaul), used under the
+GNU General Public License v3.0. Our implementation is a rework with
+this repository's own tuning and structure; see LICENSE.txt.
+
+Original credit from that project:
+  "Assets, animations and main codes: Lirou Mage
+   AI was used to assist on programing this mod. No AI was used for
+   anything else."
