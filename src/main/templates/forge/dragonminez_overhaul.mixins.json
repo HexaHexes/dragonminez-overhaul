@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "dragonminez_overhaul.mixins.refmap.json",
   "mixins": [
-    "resources.ResourcePrecisionMixin"
+    "resources.ResourcePrecisionMixin",
+    "speed.KiAttackSpeedMixin"
   ],
   "injectors": {
     "defaultRequire": 1
