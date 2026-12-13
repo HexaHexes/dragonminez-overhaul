@@ -27,6 +27,24 @@ public final class OverhaulConfig {
 
     private static final ForgeConfigSpec.DoubleValue RESOURCE_STORAGE_STEP;
 
+    // Speed surface (WP2b): SPD drives movement/attack/swim speed through
+    // a ramped, soft-capped curve. Curve design derived from DragonMineZ
+    // Overhaul by Lirou Mage (GPL-3.0) - see CREDITS.txt; numbers are ours.
+    private static final ForgeConfigSpec.BooleanValue SPEED_ENABLED;
+    private static final ForgeConfigSpec.DoubleValue SPEED_REFERENCE_VALUE;
+    private static final ForgeConfigSpec.DoubleValue SPEED_REFERENCE_BONUS;
+    private static final ForgeConfigSpec.DoubleValue SPEED_MOVEMENT_MULTIPLIER;
+    private static final ForgeConfigSpec.DoubleValue SPEED_SWIM_MULTIPLIER;
+    private static final ForgeConfigSpec.BooleanValue SPEED_ATTACK_CHANGE;
+    private static final ForgeConfigSpec.BooleanValue SPEED_ATTACK_MELEE_DECREASE;
+    private static final ForgeConfigSpec.DoubleValue SPEED_ATTACK_MAX_DECREASE;
+    private static final ForgeConfigSpec.DoubleValue SPEED_BASE_CAP_PERCENT;
+    private static final ForgeConfigSpec.DoubleValue SPEED_MOVEMENT_SOFT_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_SWIM_SOFT_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_OVERFLOW_EFFICIENCY;
+    private static final ForgeConfigSpec.IntValue SPEED_RAMP_TICKS;
+    private static final ForgeConfigSpec.IntValue SPEED_RAMP_DECAY;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Resource storage precision").push("resources");
@@ -35,6 +53,57 @@ public final class OverhaulConfig {
                         "0 disables rounding (raw float storage); 0.25 matches DragonMineZ stock",
                         "quarter-unit behaviour. See the stat rework (overhaul issue #1).")
                 .defineInRange("resourceStorageStep", STOCK_STORAGE_STEP, 0.0D, 1.0D);
+        builder.pop();
+
+        builder.comment("SPD speed surface: movement, attack and swim speed scale",
+                "with SPD through a ramped, soft-capped curve (overhaul issue #1",
+                "WP2b). All values are knobs - defaults are our tuning.").push("speed");
+        SPEED_ENABLED = builder
+                .comment("Master switch: false removes every SPD speed modifier (stock DMZ feel).")
+                .define("enabled", true);
+        SPEED_REFERENCE_VALUE = builder
+                .comment("SPD value that grants the reference bonus below.")
+                .defineInRange("referenceValue", 10000.0D, 1.0D, 1.0E9D);
+        SPEED_REFERENCE_BONUS = builder
+                .comment("Movement bonus at the reference SPD: 0.5 means +50%.")
+                .defineInRange("referenceBonus", 0.5D, 0.0D, 100.0D);
+        SPEED_MOVEMENT_MULTIPLIER = builder
+                .comment("Multiplier on the raw movement bonus before soft cap and ramp.")
+                .defineInRange("movementBonusMultiplier", 1.0D, 0.0D, 100.0D);
+        SPEED_SWIM_MULTIPLIER = builder
+                .comment("Multiplier on the swim bonus (swim uses the SPD/STR average).")
+                .defineInRange("swimBonusMultiplier", 0.5D, 0.0D, 100.0D);
+        SPEED_ATTACK_CHANGE = builder
+                .comment("When false, SPD does not modify attack speed.")
+                .define("attackSpeedChange", true);
+        SPEED_ATTACK_MELEE_DECREASE = builder
+                .comment("When true, STR reduces the attack speed SPD grants (heavy hitters swing slower).")
+                .define("attackSpeedMeleeDecrease", true);
+        SPEED_ATTACK_MAX_DECREASE = builder
+                .comment("Lowest attack-speed multiplier the curve may produce: 0.6 = never below 60%.")
+                .defineInRange("attackMaxDecrease", 0.6D, 0.0D, 1.0D);
+        SPEED_BASE_CAP_PERCENT = builder
+                .comment("Bonus percent reachable without sprinting; above this the",
+                        "sprint ramp (quadratic ease-in over rampTicks) unlocks the rest.")
+                .defineInRange("baseCapPercent", 100.0D, 0.0D, 1.0E6D);
+        SPEED_MOVEMENT_SOFT_CAP = builder
+                .comment("Movement bonus above this percent is squeezed by the overflow",
+                        "efficiency instead of applying fully.")
+                .defineInRange("movementSoftCapPercent", 1200.0D, 0.0D, 1.0E6D);
+        SPEED_SWIM_SOFT_CAP = builder
+                .comment("Swim bonus soft cap, same squeeze rule as movement.")
+                .defineInRange("swimSoftCapPercent", 500.0D, 0.0D, 1.0E6D);
+        SPEED_OVERFLOW_EFFICIENCY = builder
+                .comment("Fraction of bonus above the soft cap that still applies:",
+                        "0.0005 means 0.05% of the overflow.")
+                .defineInRange("softCapOverflowEfficiency", 0.0005D, 0.0D, 1.0D);
+        SPEED_RAMP_TICKS = builder
+                .comment("Sprint ticks to unlock the full bonus above the base cap.",
+                        "The sprint skill shortens this (up to 50% faster at level 10).")
+                .defineInRange("rampTicks", 80, 1, 1000000);
+        SPEED_RAMP_DECAY = builder
+                .comment("Ramp ticks lost per tick spent not sprinting.")
+                .defineInRange("rampDecayTicks", 1, 1, 1000000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -58,6 +127,76 @@ public final class OverhaulConfig {
             return STOCK_STORAGE_STEP;
         }
         return RESOURCE_STORAGE_STEP.get();
+    }
+
+    /** @return whether SPD modifies movement/attack/swim speed */
+    public static boolean speedEnabled() {
+        return !SPEC.isLoaded() || SPEED_ENABLED.get();
+    }
+
+    /** @return the SPD value granting {@link #speedReferenceBonus()} */
+    public static double speedReferenceValue() {
+        return SPEC.isLoaded() ? SPEED_REFERENCE_VALUE.get() : 10000.0D;
+    }
+
+    /** @return the movement bonus fraction at the reference SPD (0.5 = +50%) */
+    public static double speedReferenceBonus() {
+        return SPEC.isLoaded() ? SPEED_REFERENCE_BONUS.get() : 0.5D;
+    }
+
+    /** @return multiplier on the raw movement bonus */
+    public static double speedMovementMultiplier() {
+        return SPEC.isLoaded() ? SPEED_MOVEMENT_MULTIPLIER.get() : 1.0D;
+    }
+
+    /** @return multiplier on the swim bonus */
+    public static double speedSwimMultiplier() {
+        return SPEC.isLoaded() ? SPEED_SWIM_MULTIPLIER.get() : 0.5D;
+    }
+
+    /** @return whether SPD modifies attack speed */
+    public static boolean speedAttackChange() {
+        return !SPEC.isLoaded() || SPEED_ATTACK_CHANGE.get();
+    }
+
+    /** @return whether STR offsets the attack-speed bonus */
+    public static boolean speedAttackMeleeDecrease() {
+        return !SPEC.isLoaded() || SPEED_ATTACK_MELEE_DECREASE.get();
+    }
+
+    /** @return the lowest attack-speed multiplier the curve may produce */
+    public static double speedAttackMaxDecrease() {
+        return SPEC.isLoaded() ? SPEED_ATTACK_MAX_DECREASE.get() : 0.6D;
+    }
+
+    /** @return bonus percent reachable without sprinting */
+    public static double speedBaseCapPercent() {
+        return SPEC.isLoaded() ? SPEED_BASE_CAP_PERCENT.get() : 100.0D;
+    }
+
+    /** @return movement soft-cap threshold in bonus percent */
+    public static double speedMovementSoftCap() {
+        return SPEC.isLoaded() ? SPEED_MOVEMENT_SOFT_CAP.get() : 1200.0D;
+    }
+
+    /** @return swim soft-cap threshold in bonus percent */
+    public static double speedSwimSoftCap() {
+        return SPEC.isLoaded() ? SPEED_SWIM_SOFT_CAP.get() : 500.0D;
+    }
+
+    /** @return the fraction of above-cap bonus that still applies */
+    public static double speedOverflowEfficiency() {
+        return SPEC.isLoaded() ? SPEED_OVERFLOW_EFFICIENCY.get() : 0.0005D;
+    }
+
+    /** @return sprint ticks to unlock the full bonus above the base cap */
+    public static int speedRampTicks() {
+        return SPEC.isLoaded() ? SPEED_RAMP_TICKS.get() : 80;
+    }
+
+    /** @return ramp ticks lost per tick not sprinting */
+    public static int speedRampDecay() {
+        return SPEC.isLoaded() ? SPEED_RAMP_DECAY.get() : 1;
     }
 }
 //?}
