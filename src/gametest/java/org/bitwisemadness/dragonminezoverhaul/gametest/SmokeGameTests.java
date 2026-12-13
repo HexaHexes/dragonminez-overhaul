@@ -407,5 +407,89 @@ public final class SmokeGameTests {
         }
         helper.succeed();
     }
+    /**
+     * WP2f strike -> melee: the strike getter family delegates to the
+     * melee channel (exact equality), strike damage no longer moves
+     * with SPD (same STR, different SKP -> same number), and it still
+     * moves with STR - the sole physical stat.
+     */
+    @GameTest(template = "empty")
+    public static void strike_is_melee(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData missing"));
+        data.getStats().setStrength(100);
+        data.getStats().setStrikePower(1000);
+
+        double strike = data.getStrikeDamage();
+        if (Math.abs(strike - data.getMeleeDamage()) > 1.0E-9D) {
+            throw new IllegalStateException("strike damage must BE the melee channel,"
+                    + " got strike=" + strike + " melee=" + data.getMeleeDamage());
+        }
+        if (Math.abs(data.getMaxStrikeDamage() - data.getMaxMeleeDamage()) > 1.0E-9D) {
+            throw new IllegalStateException("max strike must follow max melee");
+        }
+        // SPD no longer feeds strike: same STR, five times the SKP.
+        data.getStats().setStrikePower(5000);
+        if (Math.abs(data.getStrikeDamage() - strike) > 1.0E-9D) {
+            throw new IllegalStateException("strike damage must not move with SPD,"
+                    + " was " + strike + " now " + data.getStrikeDamage());
+        }
+        // STR still drives it: the sole physical channel.
+        data.getStats().setStrength(200);
+        if (data.getStrikeDamage() <= strike) {
+            throw new IllegalStateException("strike damage must grow with STR,"
+                    + " was " + strike + " now " + data.getStrikeDamage());
+        }
+        helper.succeed();
+    }
+    /**
+     * WP2 ki sub-stats: density doubles the ki pool and touches no
+     * damage number; purity doubles both ki damage getters and touches
+     * no pool - each moves only its own number (defaults are 1.0, so
+     * stock behaviour holds until a sub-stat moves).
+     */
+    @GameTest(template = "empty")
+    public static void ki_substats_isolate(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData missing"));
+        data.getStats().addEnergy(1000);
+        data.getStats().addKiPower(500);
+
+        double baseEnergy = data.getMaxEnergy();
+        double baseKiDamage = data.getKiDamage();
+        double baseMaxKiDamage = data.getMaxKiDamage();
+        if (baseEnergy <= 0.0D || baseKiDamage <= 0.0D) {
+            throw new IllegalStateException("test needs non-zero baselines, got energy="
+                    + baseEnergy + " kiDamage=" + baseKiDamage);
+        }
+
+        // Density moves the pool only.
+        player.getAttribute(ModAttributes.KI_DENSITY.get()).setBaseValue(2.0D);
+        double doubledEnergy = data.getMaxEnergy();
+        if (Math.abs(doubledEnergy - baseEnergy * 2.0D) > Math.max(0.01D, baseEnergy * 1.0E-3D)) {
+            throw new IllegalStateException("density must double the ki pool, got "
+                    + doubledEnergy + " expected ~" + baseEnergy * 2.0D);
+        }
+        if (data.getKiDamage() != baseKiDamage) {
+            throw new IllegalStateException("density must not touch ki damage");
+        }
+
+        // Purity moves both damage getters only.
+        player.getAttribute(ModAttributes.KI_PURITY.get()).setBaseValue(2.0D);
+        double doubledKiDamage = data.getKiDamage();
+        if (Math.abs(doubledKiDamage - baseKiDamage * 2.0D) > 1.0E-9D
+                || Math.abs(data.getMaxKiDamage() - baseMaxKiDamage * 2.0D) > 1.0E-9D) {
+            throw new IllegalStateException("purity must double both ki damage getters,"
+                    + " got " + doubledKiDamage + " / " + data.getMaxKiDamage());
+        }
+        if (data.getMaxEnergy() != doubledEnergy) {
+            throw new IllegalStateException("purity must not touch the ki pool");
+        }
+        helper.succeed();
+    }
 }
 //?}
