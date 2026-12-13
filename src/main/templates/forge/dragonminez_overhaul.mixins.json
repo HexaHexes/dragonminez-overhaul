@@ -11,6 +11,7 @@
     "DashCombatFlightMixin",
     "combat.StrikeDamageTypeMixin",
     "stats.StrikeDamageChannelMixin",
+    "stats.KiSubStatMixin",
     "resources.ResourcePrecisionMixin",
     "speed.KiAttackSpeedMixin"
   ],

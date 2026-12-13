@@ -444,5 +444,52 @@ public final class SmokeGameTests {
         }
         helper.succeed();
     }
+    /**
+     * WP2 ki sub-stats: density doubles the ki pool and touches no
+     * damage number; purity doubles both ki damage getters and touches
+     * no pool - each moves only its own number (defaults are 1.0, so
+     * stock behaviour holds until a sub-stat moves).
+     */
+    @GameTest(template = "empty")
+    public static void ki_substats_isolate(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData missing"));
+        data.getStats().addEnergy(1000);
+        data.getStats().addKiPower(500);
+
+        double baseEnergy = data.getMaxEnergy();
+        double baseKiDamage = data.getKiDamage();
+        double baseMaxKiDamage = data.getMaxKiDamage();
+        if (baseEnergy <= 0.0D || baseKiDamage <= 0.0D) {
+            throw new IllegalStateException("test needs non-zero baselines, got energy="
+                    + baseEnergy + " kiDamage=" + baseKiDamage);
+        }
+
+        // Density moves the pool only.
+        player.getAttribute(ModAttributes.KI_DENSITY.get()).setBaseValue(2.0D);
+        double doubledEnergy = data.getMaxEnergy();
+        if (Math.abs(doubledEnergy - baseEnergy * 2.0D) > Math.max(0.01D, baseEnergy * 1.0E-3D)) {
+            throw new IllegalStateException("density must double the ki pool, got "
+                    + doubledEnergy + " expected ~" + baseEnergy * 2.0D);
+        }
+        if (data.getKiDamage() != baseKiDamage) {
+            throw new IllegalStateException("density must not touch ki damage");
+        }
+
+        // Purity moves both damage getters only.
+        player.getAttribute(ModAttributes.KI_PURITY.get()).setBaseValue(2.0D);
+        double doubledKiDamage = data.getKiDamage();
+        if (Math.abs(doubledKiDamage - baseKiDamage * 2.0D) > 1.0E-9D
+                || Math.abs(data.getMaxKiDamage() - baseMaxKiDamage * 2.0D) > 1.0E-9D) {
+            throw new IllegalStateException("purity must double both ki damage getters,"
+                    + " got " + doubledKiDamage + " / " + data.getMaxKiDamage());
+        }
+        if (data.getMaxEnergy() != doubledEnergy) {
+            throw new IllegalStateException("purity must not touch the ki pool");
+        }
+        helper.succeed();
+    }
 }
 //?}
