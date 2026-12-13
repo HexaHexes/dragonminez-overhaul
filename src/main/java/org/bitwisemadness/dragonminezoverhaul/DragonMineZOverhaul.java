@@ -6,7 +6,9 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.fml.common.Mod;
 *///?} elif forge {
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
  //?} else {
 /*import net.fabricmc.api.ModInitializer;
  *///?}
@@ -42,6 +44,7 @@ public final class DragonMineZOverhaul {
     *///?} elif forge {
     public DragonMineZOverhaul() {
         OverhaulConfig.register();
+        ModAttributes.register(FMLJavaModLoadingContext.get().getModEventBus());
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {
