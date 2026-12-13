@@ -9,6 +9,8 @@
   ],
   "mixins": [
     "DashCombatFlightMixin",
+    "combat.StrikeDamageTypeMixin",
+    "stats.StrikeDamageChannelMixin",
     "resources.ResourcePrecisionMixin",
     "speed.KiAttackSpeedMixin"
   ],

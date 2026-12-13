@@ -149,7 +149,7 @@ test {
 // signal. Keep expectedTests in sync with the @GameTest methods in the forge
 // variant of SmokeGameTests.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 9
+    def expectedTests = 10
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the
@@ -201,6 +201,10 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 // carries it; the mixin classes live in shared src behind `//? if forge {`.
 mixin {
     add sourceSets.main, 'dragonminez_overhaul.mixins.refmap.json'
+    // Dev runs classpath the classes dir (no manifest), so without this
+    // line every mixin here silently no-ops in gametest/client runs -
+    // docs/mixin-rules.md rule 8. The jar manifest covers production.
+    config 'dragonminez_overhaul.mixins.json'
 }
 
 dependencies {

@@ -407,5 +407,42 @@ public final class SmokeGameTests {
         }
         helper.succeed();
     }
+    /**
+     * WP2f strike -> melee: the strike getter family delegates to the
+     * melee channel (exact equality), strike damage no longer moves
+     * with SPD (same STR, different SKP -> same number), and it still
+     * moves with STR - the sole physical stat.
+     */
+    @GameTest(template = "empty")
+    public static void strike_is_melee(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData missing"));
+        data.getStats().setStrength(100);
+        data.getStats().setStrikePower(1000);
+
+        double strike = data.getStrikeDamage();
+        if (Math.abs(strike - data.getMeleeDamage()) > 1.0E-9D) {
+            throw new IllegalStateException("strike damage must BE the melee channel,"
+                    + " got strike=" + strike + " melee=" + data.getMeleeDamage());
+        }
+        if (Math.abs(data.getMaxStrikeDamage() - data.getMaxMeleeDamage()) > 1.0E-9D) {
+            throw new IllegalStateException("max strike must follow max melee");
+        }
+        // SPD no longer feeds strike: same STR, five times the SKP.
+        data.getStats().setStrikePower(5000);
+        if (Math.abs(data.getStrikeDamage() - strike) > 1.0E-9D) {
+            throw new IllegalStateException("strike damage must not move with SPD,"
+                    + " was " + strike + " now " + data.getStrikeDamage());
+        }
+        // STR still drives it: the sole physical channel.
+        data.getStats().setStrength(200);
+        if (data.getStrikeDamage() <= strike) {
+            throw new IllegalStateException("strike damage must grow with STR,"
+                    + " was " + strike + " now " + data.getStrikeDamage());
+        }
+        helper.succeed();
+    }
 }
 //?}

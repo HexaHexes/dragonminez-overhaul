@@ -1,5 +1,11 @@
 {
-  "attribute.dragonminez_overhaul.spiritual": "Spiritual",
-  "attribute.dragonminez_overhaul.ki_density": "Ki Density",
-  "attribute.dragonminez_overhaul.ki_purity": "Ki Purity"
+    "attribute.dragonminez_overhaul.spiritual":  "Spiritual",
+    "attribute.dragonminez_overhaul.ki_density":  "Ki Density",
+    "attribute.dragonminez_overhaul.ki_purity":  "Ki Purity",
+    "gui.dragonminez.character_stats.skp":  "SPD",
+    "gui.dragonminez.character_stats.skp.desc":  "§7Increases your movement, attack, flight and ki cast speed.",
+    "gui.dragonminez.customization.stat.skp.title":  "Speed",
+    "gui.dragonminez.character_stats.strike_damage.tooltip1":  "Damage dealt with strike attacks - strike attacks inflict melee damage.",
+    "gui.dragonminez.character_stats.strike_damage.tooltip2":  "Scaled by Strength, like all physical damage (+%s per point).",
+    "attribute.dragonminez.strike_power":  "SPD"
 }
