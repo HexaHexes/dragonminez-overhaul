@@ -1,0 +1,43 @@
+//? if forge {
+package org.bitwisemadness.dragonminezoverhaul.network;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.simple.SimpleChannel;
+import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
+
+/**
+ * This mod's own packet channel (design derived from DragonMineZ
+ * Overhaul by Lirou Mage, GPL-3.0 - see CREDITS.txt): one S2C impulse
+ * signal today; a separate channel keeps our packet ids away from
+ * DragonMineZ's private id space entirely.
+ */
+public final class OverhaulNetwork {
+
+    private static final String PROTOCOL_VERSION = "1";
+
+    /** The channel every overhaul packet travels on. */
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(DragonMineZOverhaul.MOD_ID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals);
+
+    private static int packetId;
+    private static boolean registered;
+
+    private OverhaulNetwork() {
+    }
+
+    /** Registers every packet once (mod construction). */
+    public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
+        CHANNEL.registerMessage(packetId++, DashImpulseS2C.class,
+                DashImpulseS2C::encode, DashImpulseS2C::decode,
+                DashImpulseS2C::handle);
+    }
+}
+//?}
