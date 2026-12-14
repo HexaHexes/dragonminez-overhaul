@@ -7,7 +7,6 @@
   "client": [
     "client.CombatFlightHandlerAccessor",
     "client.ScaledScreenInvoker",
-    "client.SpiritualStatDisplayMixin",
     "client.StatisticsStrikeRowMixin"
   ],
   "mixins": [
