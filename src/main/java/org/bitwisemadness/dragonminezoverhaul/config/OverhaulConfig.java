@@ -57,7 +57,7 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_SPEED;
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_DAMAGE;
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI;
-    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI_DAMAGE;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI_POWER;
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_SPIRITUAL;
 
     static {
@@ -174,10 +174,11 @@ public final class OverhaulConfig {
                 .comment("DMZ max-ki (dragonminez:max_energy) per energy",
                         "breakthrough; skipped with a log if DMZ lacks it.")
                 .defineInRange("ki", 5.0D, 0.0D, 1000000.0D);
-        BREAKTHROUGH_KI_DAMAGE = builder
-                .comment("DMZ ki damage (dragonminez:ki_damage) per energy",
-                        "breakthrough; skipped with a log if DMZ lacks it.")
-                .defineInRange("kiDamage", 1.0D, 0.0D, 1000000.0D);
+        BREAKTHROUGH_KI_POWER = builder
+                .comment("DMZ ki power (dragonminez:ki_power, the PWR main",
+                        "stat) per energy breakthrough; skipped with a log",
+                        "if DMZ lacks it.")
+                .defineInRange("kiPower", 1.0D, 0.0D, 1000000.0D);
         builder.pop();
         builder.push("spiritual");
         BREAKTHROUGH_SPIRITUAL = builder
@@ -246,10 +247,10 @@ public final class OverhaulConfig {
     }
 
     /**
-     * @return ki damage per energy breakthrough
+     * @return ki power (PWR) per energy breakthrough
      */
-    public static double breakthroughKiDamage() {
-        return SPEC.isLoaded() ? BREAKTHROUGH_KI_DAMAGE.get() : 1.0D;
+    public static double breakthroughKiPower() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_KI_POWER.get() : 1.0D;
     }
 
     /**
