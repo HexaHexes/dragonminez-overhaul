@@ -50,6 +50,15 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue SPEED_WEIGHT_PENALTY_MAX;
     private static final ForgeConfigSpec.BooleanValue SPEED_FLUID_RUN;
     private static final ForgeConfigSpec.DoubleValue SPEED_FLUID_RUN_THRESHOLD;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_CURVE_EXPONENT;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_CURVE_KNEE;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_HEALTH;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_ARMOR;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_SPEED;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_DAMAGE;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI_DAMAGE;
+    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_SPIRITUAL;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -133,6 +142,49 @@ public final class OverhaulConfig {
                         "5x speed build starts running on fluids.")
                 .defineInRange("fluidRunThresholdPercent", 500.0D, 100.0D, 100000.0D);
         builder.pop();
+
+        builder.comment("Breakthrough gains (WP3): what a realm breakthrough",
+                "writes onto the holder's attributes, per ladder track. Every",
+                "amount passes through the no-cap curve first - the higher the",
+                "attribute already is, the smaller the step, never a cap - and",
+                "lands as an additive modifier (DMZ derives health from battle",
+                "power; we compose with that base, never overwrite it).").push("breakthrough");
+        BREAKTHROUGH_CURVE_EXPONENT = builder
+                .comment("Decay steepness of the no-cap curve (0 = flat gains).")
+                .defineInRange("curveExponent", 1.5D, 0.0D, 10.0D);
+        BREAKTHROUGH_CURVE_KNEE = builder
+                .comment("The attribute value where the curve starts biting.")
+                .defineInRange("curveKnee", 100.0D, 1.0D, 1000000.0D);
+        builder.push("physical");
+        BREAKTHROUGH_HEALTH = builder
+                .comment("Vanilla max health per physical breakthrough.")
+                .defineInRange("health", 2.0D, 0.0D, 1024.0D);
+        BREAKTHROUGH_ARMOR = builder
+                .comment("Vanilla armor per physical breakthrough.")
+                .defineInRange("armor", 0.5D, 0.0D, 30.0D);
+        BREAKTHROUGH_SPEED = builder
+                .comment("Vanilla movement speed per physical breakthrough.")
+                .defineInRange("speed", 0.002D, 0.0D, 1.0D);
+        BREAKTHROUGH_DAMAGE = builder
+                .comment("Vanilla attack damage per physical breakthrough.")
+                .defineInRange("damage", 1.0D, 0.0D, 1024.0D);
+        builder.pop();
+        builder.push("energy");
+        BREAKTHROUGH_KI = builder
+                .comment("DMZ max-ki (dragonminez:max_energy) per energy",
+                        "breakthrough; skipped with a log if DMZ lacks it.")
+                .defineInRange("ki", 5.0D, 0.0D, 1000000.0D);
+        BREAKTHROUGH_KI_DAMAGE = builder
+                .comment("DMZ ki damage (dragonminez:ki_damage) per energy",
+                        "breakthrough; skipped with a log if DMZ lacks it.")
+                .defineInRange("kiDamage", 1.0D, 0.0D, 1000000.0D);
+        builder.pop();
+        builder.push("spiritual");
+        BREAKTHROUGH_SPIRITUAL = builder
+                .comment("Our spiritual attribute per spiritual breakthrough.")
+                .defineInRange("spiritual", 1.0D, 0.0D, 10000.0D);
+        builder.pop();
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -142,6 +194,69 @@ public final class OverhaulConfig {
     /** Registers the server config; called from the mod constructor. */
     public static void register() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, FILE_NAME);
+    }
+
+    /**
+     * @return the breakthrough no-cap curve exponent
+     */
+    public static double breakthroughCurveExponent() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_CURVE_EXPONENT.get() : 1.5D;
+    }
+
+    /**
+     * @return the breakthrough no-cap curve knee
+     */
+    public static double breakthroughCurveKnee() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_CURVE_KNEE.get() : 100.0D;
+    }
+
+    /**
+     * @return max health per physical breakthrough
+     */
+    public static double breakthroughHealth() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_HEALTH.get() : 2.0D;
+    }
+
+    /**
+     * @return armor per physical breakthrough
+     */
+    public static double breakthroughArmor() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_ARMOR.get() : 0.5D;
+    }
+
+    /**
+     * @return movement speed per physical breakthrough
+     */
+    public static double breakthroughSpeed() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_SPEED.get() : 0.002D;
+    }
+
+    /**
+     * @return attack damage per physical breakthrough
+     */
+    public static double breakthroughDamage() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_DAMAGE.get() : 1.0D;
+    }
+
+    /**
+     * @return max ki per energy breakthrough
+     */
+    public static double breakthroughKi() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_KI.get() : 5.0D;
+    }
+
+    /**
+     * @return ki damage per energy breakthrough
+     */
+    public static double breakthroughKiDamage() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_KI_DAMAGE.get() : 1.0D;
+    }
+
+    /**
+     * @return spiritual attribute per spiritual breakthrough
+     */
+    public static double breakthroughSpiritual() {
+        return SPEC.isLoaded() ? BREAKTHROUGH_SPIRITUAL.get() : 1.0D;
     }
 
     /**
