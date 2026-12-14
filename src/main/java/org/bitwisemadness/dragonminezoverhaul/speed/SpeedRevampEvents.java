@@ -15,7 +15,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.network.PacketDistributor;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
+import org.bitwisemadness.dragonminezoverhaul.network.SyncSpeedLimitS2C;
 
 /**
  * The SPD speed surface (overhaul issue #1 WP2b): every server tick SPD
@@ -119,11 +122,13 @@ public final class SpeedRevampEvents {
         double weight = SpeedCurves.weightFactor(player);
         double baseCap = OverhaulConfig.speedBaseCapPercent() * weight;
 
-        // Movement: raw -> soft cap -> sprint ramp.
+        // Movement: raw -> soft cap -> sprint ramp, then the player's
+        // own limit (WP4) takes its share of the positive bonus.
         double rawMove = spdPercent * OverhaulConfig.speedMovementMultiplier();
         double cappedMove = SpeedRamp.softCap(rawMove,
                 OverhaulConfig.speedMovementSoftCap() * weight, overflow);
-        double moveBonus = SpeedRamp.ramped(cappedMove, baseCap, progress, sprinting);
+        double moveBonus = applyLimit(player, SpeedRamp.ramped(cappedMove,
+                baseCap, progress, sprinting));
         setModifier(moveSpeed, MOVE_UUID, MOVE_NAME, moveBonus / 100.0D);
 
         // Fluid running rides the same total speed (WP2d).
@@ -132,8 +137,8 @@ public final class SpeedRevampEvents {
         // Swim: the SPD/STR average, soft-capped; no sprint ramp.
         double rawSwim = SpeedRamp.scaledBonusPercent((spd + str) / 2.0D,
                 reference, referenceBonus) * OverhaulConfig.speedSwimMultiplier();
-        double swimBonus = SpeedRamp.softCap(rawSwim,
-                OverhaulConfig.speedSwimSoftCap() * weight, overflow);
+        double swimBonus = applyLimit(player, SpeedRamp.softCap(rawSwim,
+                OverhaulConfig.speedSwimSoftCap() * weight, overflow));
         setModifier(swimSpeed, SWIM_UUID, SWIM_NAME, swimBonus / 100.0D);
 
         // Attack: SPD minus half STR (heavy hitters swing slower), floored.
@@ -186,6 +191,48 @@ public final class SpeedRevampEvents {
     /** The respawned entity is a fresh body: drop the stale ramp state. */
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         RAMP.remove(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncLimit(player);
+        }
+    }
+
+    /** A new body inherits the governor from the original (WP4). */
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        SpeedLimitState.copy(event.getOriginal(), event.getEntity());
+    }
+
+    /** The first join carries the stored limit to the fresh client. */
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncLimit(player);
+        }
+    }
+
+    /**
+     * Sends the server's stored limit to one player's client mirror.
+     *
+     * @param player the player to sync
+     */
+    private static void syncLimit(ServerPlayer player) {
+        OverhaulNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new SyncSpeedLimitS2C(SpeedLimitState.get(player)));
+    }
+
+    /**
+     * The movement-limit factor (WP4): the player's self-imposed
+     * limit scales the positive bonuses the speed surface grants -
+     * derived from DragonMineZ-Overhaul by Lirou Mage (GPL-3.0), see
+     * CREDITS.txt. Disabled (or no limit held) means untouched.
+     *
+     * @param player the bonus holder
+     * @param bonus the soft-capped bonus percent
+     * @return the bonus the limit allows through
+     */
+    private static double applyLimit(Player player, double bonus) {
+        if (!OverhaulConfig.speedLimitEnabled()) {
+            return bonus;
+        }
+        return Math.max(0.0D, bonus) * SpeedLimitState.get(player) / 100.0D;
     }
 
     private static void setModifier(AttributeInstance instance, UUID id, String name,

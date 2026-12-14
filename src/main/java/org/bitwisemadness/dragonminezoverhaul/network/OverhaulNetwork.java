@@ -38,6 +38,12 @@ public final class OverhaulNetwork {
         CHANNEL.registerMessage(packetId++, DashImpulseS2C.class,
                 DashImpulseS2C::encode, DashImpulseS2C::decode,
                 DashImpulseS2C::handle);
+        CHANNEL.registerMessage(packetId++, SetSpeedLimitC2S.class,
+                SetSpeedLimitC2S::encode, SetSpeedLimitC2S::decode,
+                SetSpeedLimitC2S::handle);
+        CHANNEL.registerMessage(packetId++, SyncSpeedLimitS2C.class,
+                SyncSpeedLimitS2C::encode, SyncSpeedLimitS2C::decode,
+                SyncSpeedLimitS2C::handle);
     }
 }
 //?}

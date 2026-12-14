@@ -7,6 +7,11 @@ curve design from DragonMineZ-Overhaul by Lirou Mage
 GNU General Public License v3.0. Our implementation is a rework with
 this repository's own tuning and structure; see LICENSE.txt.
 
+The radial speed limiter (SpeedLimitState, the Set/SyncSpeedLimit
+packets, MovementSprintNode/SpeedLimitNode and
+MovementNodeSpeedLimitMixin) derives from the same project under the
+same license.
+
 Original credit from that project:
   "Assets, animations and main codes: Lirou Mage
    AI was used to assist on programing this mod. No AI was used for

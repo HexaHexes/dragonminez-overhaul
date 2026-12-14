@@ -57,6 +57,7 @@ import org.bitwisemadness.dragonminezoverhaul.speed.FluidRun;
 import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.stats.techniques.KiAttackData;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
+import org.bitwisemadness.dragonminezoverhaul.speed.SpeedLimitState;
 
 /**
  * Smoke test (forge variant): proves the mod loads and the GameTest harness
@@ -248,6 +249,36 @@ public final class SmokeGameTests {
             throw new IllegalStateException("the ramp must lift the modifier above the"
                     + " base cap while sprinting, got "
                     + (ramped == null ? "no modifier" : ramped.getAmount()));
+        }
+
+        // The radial limiter (WP4): a held 50% limit halves the positive
+        // bonus - asserted on swim, which has no sprint ramp and so is
+        // stable across applications - and releasing restores the value.
+        AttributeModifier swimBeforeLimit = player.getAttribute(ForgeMod.SWIM_SPEED.get())
+                .getModifier(SpeedRevampEvents.SWIM_UUID);
+        if (swimBeforeLimit == null) {
+            throw new IllegalStateException("the limit test needs a live swim modifier");
+        }
+        double beforeLimit = swimBeforeLimit.getAmount();
+        SpeedLimitState.set(player, 50);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        AttributeModifier limited = player.getAttribute(ForgeMod.SWIM_SPEED.get())
+                .getModifier(SpeedRevampEvents.SWIM_UUID);
+        if (limited == null || Math.abs(limited.getAmount()
+                - beforeLimit * 0.5D) > 1.0E-9D) {
+            throw new IllegalStateException("a 50% limit must halve the swim"
+                    + " bonus, got " + (limited == null ? "no modifier"
+                    : limited.getAmount()) + " expected " + beforeLimit * 0.5D);
+        }
+        SpeedLimitState.set(player, 100);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        AttributeModifier released = player.getAttribute(ForgeMod.SWIM_SPEED.get())
+                .getModifier(SpeedRevampEvents.SWIM_UUID);
+        if (released == null
+                || Math.abs(released.getAmount() - beforeLimit) > 1.0E-9D) {
+            throw new IllegalStateException("releasing the limit must restore the"
+                    + " bonus, got " + (released == null ? "no modifier"
+                    : released.getAmount()));
         }
         helper.succeed();
     }

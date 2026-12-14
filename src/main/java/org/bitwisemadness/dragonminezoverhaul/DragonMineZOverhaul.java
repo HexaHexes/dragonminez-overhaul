@@ -57,6 +57,8 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::reducePendingCooldowns);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerRespawn);
+        MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerClone);
+        MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerLoggedIn);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {

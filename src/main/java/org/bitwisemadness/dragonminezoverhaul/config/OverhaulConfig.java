@@ -31,6 +31,7 @@ public final class OverhaulConfig {
     // a ramped, soft-capped curve. Curve design derived from DragonMineZ
     // Overhaul by Lirou Mage (GPL-3.0) - see CREDITS.txt; numbers are ours.
     private static final ForgeConfigSpec.BooleanValue SPEED_ENABLED;
+    private static final ForgeConfigSpec.BooleanValue SPEED_LIMIT_ENABLED;
     private static final ForgeConfigSpec.DoubleValue SPEED_REFERENCE_VALUE;
     private static final ForgeConfigSpec.DoubleValue SPEED_REFERENCE_BONUS;
     private static final ForgeConfigSpec.DoubleValue SPEED_MOVEMENT_MULTIPLIER;
@@ -76,6 +77,12 @@ public final class OverhaulConfig {
         SPEED_ENABLED = builder
                 .comment("Master switch: false removes every SPD speed modifier (stock DMZ feel).")
                 .define("enabled", true);
+        SPEED_LIMIT_ENABLED = builder
+                .comment("The radial speed limiter under Sprint (WP4): the",
+                        "player-capped percent of the SPD movement and swim",
+                        "bonuses; false hides the control and ignores held",
+                        "limits.")
+                .define("limitEnabled", true);
         SPEED_REFERENCE_VALUE = builder
                 .comment("SPD value that grants the reference bonus below.")
                 .defineInRange("referenceValue", 10000.0D, 1.0D, 1.0E9D);
@@ -276,6 +283,13 @@ public final class OverhaulConfig {
     /** @return whether SPD modifies movement/attack/swim speed */
     public static boolean speedEnabled() {
         return !SPEC.isLoaded() || SPEED_ENABLED.get();
+    }
+
+    /**
+     * @return whether the radial speed limiter runs (WP4)
+     */
+    public static boolean speedLimitEnabled() {
+        return !SPEC.isLoaded() || SPEED_LIMIT_ENABLED.get();
     }
 
     /** @return the SPD value granting {@link #speedReferenceBonus()} */
