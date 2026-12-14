@@ -550,6 +550,42 @@ public final class SmokeGameTests {
             throw new IllegalStateException("a spiritual breakthrough must raise the"
                     + " spiritual attribute");
         }
+
+        // The energy track moves the PWR main stat's BASE (DMZ reads
+        // main stats base-only) plus the ki pool; ki_damage is never
+        // registered on players, so the old knob was a logged no-op.
+        AttributeInstance kiPower = player.getAttribute(MainAttributes.KI_POWER.get());
+        AttributeInstance maxEnergy = player.getAttribute(MainAttributes.MAX_ENERGY.get());
+        if (kiPower == null || maxEnergy == null) {
+            throw new IllegalStateException("DMZ registers ki_power and max_energy"
+                    + " on players");
+        }
+        double pwrBaseBefore = kiPower.getBaseValue();
+        double poolBefore = maxEnergy.getValue();
+        BreakthroughGains.apply(player, "energy");
+        double pwrFirst = kiPower.getBaseValue() - pwrBaseBefore;
+        if (pwrFirst <= 0.0D) {
+            throw new IllegalStateException("an energy breakthrough must raise the"
+                    + " PWR base, got " + pwrBaseBefore + " -> "
+                    + kiPower.getBaseValue());
+        }
+        if (maxEnergy.getValue() <= poolBefore) {
+            throw new IllegalStateException("an energy breakthrough must raise the"
+                    + " ki pool");
+        }
+        // The main stat is no-cap too: a second breakthrough still grows it,
+        // and the curve bites (smaller step than the first).
+        BreakthroughGains.apply(player, "energy");
+        double pwrSecond = kiPower.getBaseValue() - pwrBaseBefore - pwrFirst;
+        if (pwrSecond <= 0.0D) {
+            throw new IllegalStateException("a second energy breakthrough must still"
+                    + " gain PWR (no cap), got " + pwrSecond);
+        }
+        if (!(pwrSecond < pwrFirst)) {
+            throw new IllegalStateException("the no-cap curve must bite on PWR:"
+                    + " first=" + pwrFirst + " second=" + pwrSecond);
+        }
+
         BreakthroughGains.apply(player, "no_such_track");
         helper.succeed();
     }

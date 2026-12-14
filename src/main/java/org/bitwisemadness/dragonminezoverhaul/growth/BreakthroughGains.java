@@ -26,7 +26,10 @@ import org.bitwisemadness.dragonminezoverhaul.util.NoCapCurve;
  * unknown id logs once and skips (decision 9's log-and-skip). Every
  * amount is a config knob in {@code [breakthrough.*]}, and DMZ's ki
  * attributes are looked up by id so a DMZ without them degrades to a
- * logged skip instead of a crash.</p>
+ * logged skip instead of a crash. Ordinary attributes land as additive
+ * modifiers; DMZ's main stats ({@code ki_power}) accumulate onto their
+ * base instead, because that is the only value DMZ reads - see
+ * {@link AttributeWrites}.</p>
  */
 public final class BreakthroughGains {
 
@@ -35,8 +38,8 @@ public final class BreakthroughGains {
 
     private static final ResourceLocation MAX_ENERGY =
             new ResourceLocation("dragonminez", "max_energy");
-    private static final ResourceLocation KI_DAMAGE =
-            new ResourceLocation("dragonminez", "ki_damage");
+    private static final ResourceLocation KI_POWER =
+            new ResourceLocation("dragonminez", "ki_power");
 
     /** Tracks and attribute ids already reported missing (log once). */
     private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
@@ -71,8 +74,11 @@ public final class BreakthroughGains {
             case "energy" -> {
                 write(entity, lookup(MAX_ENERGY),
                         OverhaulConfig.breakthroughKi(), exponent, knee);
-                write(entity, lookup(KI_DAMAGE),
-                        OverhaulConfig.breakthroughKiDamage(), exponent, knee);
+                // PWR is a DMZ main stat read from its base value only,
+                // so this one accumulates onto the base - a modifier
+                // gain would never reach damage, BP or the stats screen.
+                writeBase(entity, lookup(KI_POWER),
+                        OverhaulConfig.breakthroughKiPower(), exponent, knee);
             }
             case "spiritual" -> write(entity, ModAttributes.SPIRITUAL.get(),
                     OverhaulConfig.breakthroughSpiritual(), exponent, knee);
@@ -101,6 +107,32 @@ public final class BreakthroughGains {
         double delta = NoCapCurve.apply(base, instance.getValue(), exponent, knee);
         if (delta > 0.0D) {
             AttributeWrites.addGain(instance, SOURCE, delta);
+        }
+    }
+
+    /**
+     * The main-stat path: curves the amount against the attribute's
+     * <b>base value</b> and accumulates it there. DMZ reads its main
+     * stats ({@code ki_power} above all - ki damage, battle power and
+     * the stats screen all round the base) through base-only helpers,
+     * so a modifier gain would exist but never show.
+     */
+    private static void writeBase(LivingEntity entity, Attribute attribute,
+                                  double base, double exponent, double knee) {
+        if (attribute == null || base <= 0.0D) {
+            return;
+        }
+        AttributeInstance instance = entity.getAttribute(attribute);
+        if (instance == null) {
+            reportOnce("missing:" + attribute,
+                    "Attribute {} is missing on this entity - breakthrough"
+                            + " gain skipped.", attribute);
+            return;
+        }
+        double delta = NoCapCurve.apply(base, instance.getBaseValue(),
+                exponent, knee);
+        if (delta > 0.0D) {
+            AttributeWrites.addGainToBase(instance, delta);
         }
     }
 
