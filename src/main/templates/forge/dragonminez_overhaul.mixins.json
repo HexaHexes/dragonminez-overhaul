@@ -6,6 +6,7 @@
   "refmap": "dragonminez_overhaul.mixins.refmap.json",
   "client": [
     "client.CombatFlightHandlerAccessor",
+    "client.MovementNodeSpeedLimitMixin",
     "client.ScaledScreenInvoker",
     "client.StatisticsStrikeRowMixin"
   ],
