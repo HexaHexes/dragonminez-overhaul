@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * SPD boosts ki attack speed (overhaul issue #1 WP2c): the dispatcher's
@@ -22,6 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>The redirect only receives the speed's receiver, so the stats come
  * from a HEAD capture into a static field (one server thread; the
  * capture is written and read within the same dispatch).</p>
+ *
+ * <p>{@code executeKiAttack} returns {@code boolean}, so the HEAD
+ * capture must take {@link CallbackInfoReturnable} - a plain
+ * {@code CallbackInfo} fails at mixin apply time (the pack crash that
+ * shipped with alpha.19; gametest never loads this class). The capture
+ * does not cancel, so the original return proceeds untouched.</p>
  */
 @Mixin(value = TechniqueDispatcher.class, remap = false)
 public abstract class KiAttackSpeedMixin {
@@ -35,7 +41,8 @@ public abstract class KiAttackSpeedMixin {
     @Inject(method = "executeKiAttack", at = @At("HEAD"))
     private static void cultivation$captureStats(LivingEntity owner, Level level,
                                                 KiAttackData data, StatsData statsData,
-                                                float chargeMultiplier, CallbackInfo ci) {
+                                                float chargeMultiplier,
+                                                CallbackInfoReturnable<Boolean> cir) {
         cultivation$currentStats = statsData;
     }
 

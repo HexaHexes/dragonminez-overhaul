@@ -73,6 +73,20 @@ methods are not a reliable injection point. Verify with:
 javap -p -classpath <dependency jar> <target class>
 ```
 
+### 6. Match the callback type to the target's return
+
+An `@Inject` handler may end in `CallbackInfo` only when the target returns
+`void`; a target with a return type requires `CallbackInfoReturnable<T>`. The
+annotation processor does **not** check this: the mismatch compiles, passes
+gametest (the target class never loads there), and fails at mixin *apply* time
+in-game with `CallbackInfoReturnable is required!` - which is exactly how
+alpha.19 crashed the pack on `TechniqueDispatcher.executeKiAttack` (returns
+`boolean`) the first time a client tick touched it. Check the return with the
+same `javap` command as rule 5.
+
+The same shape rule covers `@Redirect` / `@ModifyArg`: the handler's return
+type must match the redirected call's return type.
+
 ## Verifying before release
 
 CI proves less than it looks like it does:
@@ -80,8 +94,13 @@ CI proves less than it looks like it does:
 - `runGameTestServer` runs a **dedicated server** - the `client` array of
   `mixins.json` is never loaded there.
 - The unit tests are **pure JVM** - no mixin, no Minecraft classes.
+- Even a **common-array** mixin is only applied when its target *class* loads,
+  and gametest does not touch every class: `TechniqueDispatcher` is first
+  reached from the client's `ClientStatsEvents.onMovementInput`, so its mixins
+  (common array!) applied in no CI run at all.
 
-So for any change touching the `client` array:
+So for any change touching the `client` array **or adding/altering a mixin
+whose target class gametest demonstrably never loads**:
 
 1. `./gradlew build` (checkstyle, SpotBugs, unit) and `./gradlew runGameTestServer`.
 2. `javap -p -c` on the changed mixin class - confirm rule 2's shape (plain
