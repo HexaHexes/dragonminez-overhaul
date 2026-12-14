@@ -5,6 +5,7 @@ import com.dragonminez.common.stats.StatsData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -37,6 +38,18 @@ public final class StrikeDamageChannelMixin {
     @Inject(method = "getMaxStrikeDamage", at = @At("HEAD"), cancellable = true)
     private void cultivation$maxStrikeIsMaxMelee(CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(((StatsData) (Object) this).getMaxMeleeDamage());
+    }
+
+    /**
+     * The offense aggregate behind the energy/stamina/health cost
+     * ratios drops its strike term: the channel is melee's now and the
+     * melee half already sits in the sum - one physical channel. The
+     * receiver rides along because that is the redirect contract.
+     */
+    @Redirect(method = "getReducedOffense", at = @At(value = "INVOKE",
+            target = "Lcom/dragonminez/common/stats/StatsData;getStrikeDamageNoBonus()D"))
+    private double cultivation$noStrikeOffense(StatsData stats) {
+        return 0.0D;
     }
 }
 //?}
