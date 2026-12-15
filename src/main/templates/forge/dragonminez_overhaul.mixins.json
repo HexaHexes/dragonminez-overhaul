@@ -8,7 +8,8 @@
     "client.CombatFlightHandlerAccessor",
     "client.MovementNodeSpeedLimitMixin",
     "client.ScaledScreenInvoker",
-    "client.StatisticsStrikeRowMixin"
+    "client.StatisticsStrikeRowMixin",
+    "compat.SpdValueSeamMixin"
   ],
   "mixins": [
     "DashCombatFlightMixin",

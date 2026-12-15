@@ -18,5 +18,11 @@
     "gui.dmzrevamp.character_stats.speed.total_attack":  "Total Attack Speed: %1$s%%",
     "gui.dmzrevamp.character_stats.speed.cooldown_reduction":  "Cooldown Reduction: %1$s%%",
     "gui.dmzrevamp.character_stats.melee_damage.swim_speed":  "Maximum Swim Speed: %1$s%%",
-    "gui.dmzrevamp.character_stats.melee_damage.strike_dash_distance":  "Strike Rush Speed: +%1$s%%"
+    "gui.dmzrevamp.character_stats.melee_damage.strike_dash_distance":  "Strike Rush Speed: +%1$s%%",
+    "gui.dragonminez.character_stats.spd":  "SPD",
+    "gui.dragonminez.character_stats.spd.desc":  "Increases your Movement and Attack Speed while also lowering dash and attacks cooldown.",
+    "gui.dragonminez.character_stats.spd.desc_extra":  "",
+    "gui.dragonminez.technique.affected_stat.spd":  "SPD",
+    "gui.dmzrevamp.character_stats.spd":  "SPD",
+    "gui.dmzrevamp.character_stats.spd.desc":  "Increases your Movement and Attack Speed while also lowering dash and attacks cooldown."
 }
