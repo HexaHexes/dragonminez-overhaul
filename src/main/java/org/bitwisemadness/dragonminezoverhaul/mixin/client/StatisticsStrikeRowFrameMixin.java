@@ -28,6 +28,7 @@ public final class StatisticsStrikeRowFrameMixin {
     /**
      * Compacts the band around the removed row.
      *
+     * @param self the plate's screen (the redirect receiver)
      * @param box the right plate
      * @param row the band row index
      * @return the shifted y (row 1 parks off the plate)
@@ -36,7 +37,8 @@ public final class StatisticsStrikeRowFrameMixin {
             target = "Lcom/yami/dmzsparking/client/menu/frame/StatsPage;"
                     + "listRow(Lcom/yami/dmzsparking/menu/FrameRules$Box;I)F"),
             remap = false)
-    private float cultivation$compactBand(FrameRules.Box box, int row) {
+    private float cultivation$compactBand(StatsPage self, FrameRules.Box box,
+            int row) {
         float y = CharacterFit.statsListRow(box, row);
         if (row == 1) {
             return y - 10000.0F;
