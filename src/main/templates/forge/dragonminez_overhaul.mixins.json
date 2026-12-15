@@ -12,6 +12,7 @@
   ],
   "mixins": [
     "DashCombatFlightMixin",
+    "compat.OverhaulGateSeamMixin",
     "combat.StrikeClashPowerMixin",
     "combat.StrikeDamageTypeMixin",
     "stats.StrikeDamageChannelMixin",
