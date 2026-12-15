@@ -1,5 +1,4 @@
 {
-    "attribute.dragonminez_overhaul.spiritual":  "Spiritual",
     "attribute.dragonminez_overhaul.ki_density":  "Ki Density",
     "attribute.dragonminez_overhaul.ki_purity":  "Ki Purity",
     "gui.dragonminez.character_stats.skp":  "SPD",
@@ -8,7 +7,6 @@
     "gui.dragonminez.character_stats.strike_damage.tooltip1":  "Damage dealt with strike attacks - strike attacks inflict melee damage.",
     "gui.dragonminez.character_stats.strike_damage.tooltip2":  "Scaled by Strength, like all physical damage (+%s per point).",
     "attribute.dragonminez.strike_power":  "SPD",
-    "gui.dragonminez_overhaul.spiritual.display":  "Spiritual: %s",
     "gui.dragonminez_overhaul.speed_limit":  "Speed Limit",
     "gui.dmzrevamp.character_stats.speed":  "Speed",
     "gui.dmzrevamp.character_stats.speed.tooltip1":  "The Speed of your attacks, dashes and movements.",
