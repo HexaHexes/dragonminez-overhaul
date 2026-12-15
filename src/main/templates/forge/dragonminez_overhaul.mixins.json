@@ -8,12 +8,12 @@
     "client.CombatFlightHandlerAccessor",
     "client.MovementNodeSpeedLimitMixin",
     "client.ScaledScreenInvoker",
+    "client.StatisticsStrikeRowFrameMixin",
     "client.StatisticsStrikeRowMixin",
-    "compat.SpdValueSeamMixin"
+    "compat.StatsTextsSeamMixin"
   ],
   "mixins": [
     "DashCombatFlightMixin",
-    "compat.OverhaulGateSeamMixin",
     "combat.StrikeClashPowerMixin",
     "combat.StrikeDamageTypeMixin",
     "stats.StrikeDamageChannelMixin",
