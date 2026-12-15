@@ -12,9 +12,11 @@ import net.minecraftforge.registries.RegistryObject;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 
 /**
- * This mod's attributes: the spiritual stat row and the ki sub-stats
- * (density = multiplier on ki amount, purity = multiplier on ki damage -
- * semantics fixed in cultivation#1).
+ * This mod's attributes: the ki sub-stats (density = multiplier on ki
+ * amount, purity = multiplier on ki damage - semantics fixed in
+ * cultivation#1). The spiritual track needs no attribute: everything
+ * spiritual is keyed off its realm and grade on the cultivation
+ * ladder (owner ruling), never off a live value.
  *
  * <p>Registered through forge's attribute-modification event (mod bus),
  * so they exist on players from day one for cultivation M2/M4 to write;
@@ -28,10 +30,6 @@ public final class ModAttributes {
     public static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(ForgeRegistries.ATTRIBUTES,
                     DragonMineZOverhaul.MOD_ID);
-
-    /** The spiritual stat row (upper dantian), default 0. */
-    public static final RegistryObject<Attribute> SPIRITUAL =
-            register("spiritual", 0.0D, 0.0D, 10000.0D);
 
     /** Ki density - multiplier on how much ki you hold, default 1.0. */
     public static final RegistryObject<Attribute> KI_DENSITY =
@@ -56,7 +54,6 @@ public final class ModAttributes {
     }
 
     private static void onEntityAttributeModification(EntityAttributeModificationEvent event) {
-        event.add(EntityType.PLAYER, SPIRITUAL.get());
         event.add(EntityType.PLAYER, KI_DENSITY.get());
         event.add(EntityType.PLAYER, KI_PURITY.get());
     }

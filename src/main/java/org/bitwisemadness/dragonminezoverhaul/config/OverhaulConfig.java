@@ -59,7 +59,6 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_DAMAGE;
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI;
     private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_KI_POWER;
-    private static final ForgeConfigSpec.DoubleValue BREAKTHROUGH_SPIRITUAL;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -187,11 +186,6 @@ public final class OverhaulConfig {
                         "if DMZ lacks it.")
                 .defineInRange("kiPower", 1.0D, 0.0D, 1000000.0D);
         builder.pop();
-        builder.push("spiritual");
-        BREAKTHROUGH_SPIRITUAL = builder
-                .comment("Our spiritual attribute per spiritual breakthrough.")
-                .defineInRange("spiritual", 1.0D, 0.0D, 10000.0D);
-        builder.pop();
         builder.pop();
         SPEC = builder.build();
     }
@@ -258,13 +252,6 @@ public final class OverhaulConfig {
      */
     public static double breakthroughKiPower() {
         return SPEC.isLoaded() ? BREAKTHROUGH_KI_POWER.get() : 1.0D;
-    }
-
-    /**
-     * @return spiritual attribute per spiritual breakthrough
-     */
-    public static double breakthroughSpiritual() {
-        return SPEC.isLoaded() ? BREAKTHROUGH_SPIRITUAL.get() : 1.0D;
     }
 
     /**

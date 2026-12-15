@@ -115,25 +115,23 @@ public final class SmokeGameTests {
     }
 
     /**
-     * This mod's attributes are registered on players: the spiritual row
-     * (default 0) and the ki multipliers (default 1.0), added through
-     * forge's attribute-modification event at mod load.
+     * This mod's attributes are registered on players: the ki
+     * multipliers (default 1.0), added through forge's
+     * attribute-modification event at mod load. The spiritual track
+     * needs no attribute - realm and grade carry it (owner ruling).
      */
     @GameTest(template = "empty")
     public static void attribute_registration(GameTestHelper helper) {
         Player player = helper.makeMockPlayer();
-        AttributeInstance spiritual = player.getAttribute(ModAttributes.SPIRITUAL.get());
         AttributeInstance density = player.getAttribute(ModAttributes.KI_DENSITY.get());
         AttributeInstance purity = player.getAttribute(ModAttributes.KI_PURITY.get());
-        if (spiritual == null || density == null || purity == null) {
-            throw new IllegalStateException("spiritual/ki density/purity attributes"
+        if (density == null || purity == null) {
+            throw new IllegalStateException("ki density/purity attributes"
                     + " must be present on players");
         }
-        if (spiritual.getValue() != 0.0D || density.getValue() != 1.0D
-                || purity.getValue() != 1.0D) {
-            throw new IllegalStateException("attribute defaults must be 0/1/1, got "
-                    + spiritual.getValue() + "/" + density.getValue() + "/"
-                    + purity.getValue());
+        if (density.getValue() != 1.0D || purity.getValue() != 1.0D) {
+            throw new IllegalStateException("attribute defaults must be 1/1, got "
+                    + density.getValue() + "/" + purity.getValue());
         }
         helper.succeed();
     }
@@ -572,15 +570,10 @@ public final class SmokeGameTests {
                     + (hpFirst + hpSecond));
         }
 
-        // The spiritual track writes our own attribute; unknown tracks skip.
-        double spiritualBefore =
-                player.getAttribute(ModAttributes.SPIRITUAL.get()).getValue();
+        // The spiritual track writes no attribute: its gain IS the
+        // ladder advance, and everything spiritual reads realm and
+        // grade instead (owner ruling).
         BreakthroughGains.apply(player, "spiritual");
-        if (player.getAttribute(ModAttributes.SPIRITUAL.get()).getValue()
-                <= spiritualBefore) {
-            throw new IllegalStateException("a spiritual breakthrough must raise the"
-                    + " spiritual attribute");
-        }
 
         // The energy track moves the PWR main stat's BASE (DMZ reads
         // main stats base-only) plus the ki pool; ki_damage is never

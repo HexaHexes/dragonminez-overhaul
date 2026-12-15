@@ -11,7 +11,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
-import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.util.NoCapCurve;
 
 /**
@@ -80,8 +79,11 @@ public final class BreakthroughGains {
                 writeBase(entity, lookup(KI_POWER),
                         OverhaulConfig.breakthroughKiPower(), exponent, knee);
             }
-            case "spiritual" -> write(entity, ModAttributes.SPIRITUAL.get(),
-                    OverhaulConfig.breakthroughSpiritual(), exponent, knee);
+            case "spiritual" -> {
+                // No attribute: spiritual gains ARE the ladder rungs
+                // (owner ruling) - cultivation advances the realm and
+                // M4's effects read realm and grade, never a live value.
+            }
             default -> reportOnce("track:" + track,
                     "Unknown breakthrough track '{}' - gains skipped"
                             + " (physical/energy/spiritual are the contract).", track);
