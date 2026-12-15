@@ -17,6 +17,11 @@ assets/dragonminez_overhaul/lang/en_us.json are copied verbatim from
 the same project (they light up when the OverhaulGate seam opens
 Sparking's statistics branches), used under the same license.
 
+The gui.dragonminez.character_stats.spd* and
+gui.dmzrevamp.character_stats.spd* strings are likewise copied from
+the same project (Sparking's statistics branches reference them and
+neither DMZ nor Sparking ships them), used under the same license.
+
 Original credit from that project:
   "Assets, animations and main codes: Lirou Mage
    AI was used to assist on programing this mod. No AI was used for
