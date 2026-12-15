@@ -9,5 +9,14 @@
     "gui.dragonminez.character_stats.strike_damage.tooltip2":  "Scaled by Strength, like all physical damage (+%s per point).",
     "attribute.dragonminez.strike_power":  "SPD",
     "gui.dragonminez_overhaul.spiritual.display":  "Spiritual: %s",
-    "gui.dragonminez_overhaul.speed_limit":  "Speed Limit"
+    "gui.dragonminez_overhaul.speed_limit":  "Speed Limit",
+    "gui.dmzrevamp.character_stats.speed":  "Speed",
+    "gui.dmzrevamp.character_stats.speed.tooltip1":  "The Speed of your attacks, dashes and movements.",
+    "gui.dmzrevamp.character_stats.speed.tooltip2":  "Upgrading Speed increases this value by %1$s points.",
+    "gui.dmzrevamp.character_stats.speed.movement":  "Movement: %1$s%%",
+    "gui.dmzrevamp.character_stats.speed.no_running_cap":  "Without running, movement is capped at %1$s%%.",
+    "gui.dmzrevamp.character_stats.speed.total_attack":  "Total Attack Speed: %1$s%%",
+    "gui.dmzrevamp.character_stats.speed.cooldown_reduction":  "Cooldown Reduction: %1$s%%",
+    "gui.dmzrevamp.character_stats.melee_damage.swim_speed":  "Maximum Swim Speed: %1$s%%",
+    "gui.dmzrevamp.character_stats.melee_damage.strike_dash_distance":  "Strike Rush Speed: +%1$s%%"
 }

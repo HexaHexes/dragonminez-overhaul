@@ -110,6 +110,13 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
+    // CurseMaven - DMZ Sparking (the compat gate our seam opens) is
+    // not on Modrinth; its file id is the pack's installed build.
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
 }
 
 dependencies {
@@ -130,6 +137,12 @@ dependencies {
     // that rides the compile classpath too for class-hierarchy resolution).
     modCompileOnly "maven.modrinth:dragonminez:${dragonMineZVersionId}"
     modCompileOnly "maven.modrinth:geckolib:${geckoLibVersionId}"
+
+    // DMZ Sparking - compile against its compat gate (the OverhaulGate
+    // seam) without shipping it; the family precedent cultivation
+    // already ships Sparking-targeting mixins this way. File id = the
+    // pack's installed dmzsparking-1.5.1.
+    modCompileOnly 'curse.maven:dmzsparking-1663613:9657085'
 
     // GameTest runtime: the exact mod graph the pack runs - DMZ with its
     // three mandatory dependencies (not transitive under MDG, so they are
