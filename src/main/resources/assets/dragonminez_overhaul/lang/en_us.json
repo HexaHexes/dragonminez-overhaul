@@ -6,6 +6,8 @@
     "gui.dragonminez.customization.stat.skp.title":  "Speed",
     "gui.dragonminez.character_stats.strike_damage.tooltip1":  "Damage dealt with strike attacks - strike attacks inflict melee damage.",
     "gui.dragonminez.character_stats.strike_damage.tooltip2":  "Scaled by Strength, like all physical damage (+%s per point).",
+    "gui.dragonminez.character_stats.speed.tooltip1":  "How much speed your SPD grants, as a percent - the raw curve value before caps and the sprint ramp.",
+    "gui.dragonminez.character_stats.speed.tooltip2":  "SPD raises movement, swim and attack speed; sprinting ramps it up, while weight and your speed limit hold it back.",
     "attribute.dragonminez.strike_power":  "SPD",
     "gui.dragonminez_overhaul.speed_limit":  "Speed Limit",
     "gui.dmzrevamp.character_stats.speed":  "Speed",
