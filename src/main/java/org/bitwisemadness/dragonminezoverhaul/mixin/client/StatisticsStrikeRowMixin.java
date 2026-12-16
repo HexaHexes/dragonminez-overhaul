@@ -56,10 +56,10 @@ public final class StatisticsStrikeRowMixin {
      *
      * @return the row base, or a sentinel that never matches a row
      */
-    private static int cultivation$rowBase() {
+    private static int overhaul$rowBase() {
         Screen screen = Minecraft.getInstance().screen;
         if (screen instanceof CharacterStatsScreen) {
-            return cultivation$invoker(screen).cultivation$getUiHeight() / 2 - 64;
+            return overhaul$invoker(screen).overhaul$getUiHeight() / 2 - 64;
         }
         return Integer.MIN_VALUE;
     }
@@ -72,7 +72,7 @@ public final class StatisticsStrikeRowMixin {
      * @param screen the active screen
      * @return the UI-size invoker
      */
-    private static ScaledScreenInvoker cultivation$invoker(Object screen) {
+    private static ScaledScreenInvoker overhaul$invoker(Object screen) {
         return (ScaledScreenInvoker) screen;
     }
 
@@ -87,8 +87,8 @@ public final class StatisticsStrikeRowMixin {
      */
     @ModifyVariable(method = "renderStatisticsInfoList", index = 48,
             at = @At(value = "STORE"))
-    private int cultivation$compactRowY(int rowY) {
-        int row = (rowY - cultivation$rowBase()) / 12;
+    private int overhaul$compactRowY(int rowY) {
+        int row = (rowY - overhaul$rowBase()) / 12;
         if (row == 1) {
             return rowY - 10000;
         }
@@ -110,10 +110,10 @@ public final class StatisticsStrikeRowMixin {
      */
     @Redirect(method = "renderStatisticsInfoList", at = @At(value = "INVOKE",
             target = "Lcom/dragonminez/client/util/TextUtil;drawCenteredStringWithBorder(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)V"))
-    private void cultivation$compactValues(GuiGraphics graphics, Font font,
+    private void overhaul$compactValues(GuiGraphics graphics, Font font,
                                            Component text, int x, int y,
                                            int color, int shadow) {
-        int offset = y - cultivation$rowBase();
+        int offset = y - overhaul$rowBase();
         if (offset == 12) {
             return;
         }
@@ -134,7 +134,7 @@ public final class StatisticsStrikeRowMixin {
      */
     @Redirect(method = "renderStatisticsInfoHexagon", at = @At(value = "INVOKE",
             target = "Lcom/dragonminez/client/gui/character/CharacterStatsScreen;tr(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;"))
-    private MutableComponent cultivation$meleeWording(CharacterStatsScreen screen,
+    private MutableComponent overhaul$meleeWording(CharacterStatsScreen screen,
                                                       String key, Object[] args) {
         if (key == null || !key.contains("strike_damage")) {
             return screen.tr(key, args);

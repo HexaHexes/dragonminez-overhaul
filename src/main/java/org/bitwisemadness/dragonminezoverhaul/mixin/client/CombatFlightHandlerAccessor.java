@@ -20,7 +20,7 @@ public interface CombatFlightHandlerAccessor {
      * @param direction 0 forward, 1 back, 2 left, 3 right
      */
     @Accessor("sustainedDir")
-    static void cultivation$setSustainedDir(int direction) {
+    static void overhaul$setSustainedDir(int direction) {
         throw new AssertionError("mixin accessor not applied");
     }
 }

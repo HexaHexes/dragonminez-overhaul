@@ -35,7 +35,7 @@ public final class MovementNodeSpeedLimitMixin {
      */
     @Inject(method = "buildChildren", at = @At("RETURN"), cancellable = true,
             remap = false)
-    private void cultivation$sprintWithLimiter(StatsData stats,
+    private void overhaul$sprintWithLimiter(StatsData stats,
             CallbackInfoReturnable<List<RadialNode>> cir) {
         List<RadialNode> nodes = new ArrayList<>(cir.getReturnValue());
         for (int i = 0; i < nodes.size(); i++) {

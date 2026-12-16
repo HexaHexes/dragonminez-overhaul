@@ -27,7 +27,7 @@ public abstract class EmptyAttackSprintGraceMixin {
     }
 
     @Inject(method = "processAttackRequest", at = @At("HEAD"))
-    private static void cultivation$trackAttackGrace(ServerPlayer player,
+    private static void overhaul$trackAttackGrace(ServerPlayer player,
                                                      CombatAttackRequestC2S request,
                                                      CallbackInfo ci) {
         SpeedRevampEvents.markAttackGrace(player, request.getEntityIds().length == 0);

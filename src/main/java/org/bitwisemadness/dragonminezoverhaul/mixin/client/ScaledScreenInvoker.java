@@ -20,12 +20,12 @@ public interface ScaledScreenInvoker {
      * @return the UI-space width the menus lay out in
      */
     @Invoker("getUiWidth")
-    int cultivation$getUiWidth();
+    int overhaul$getUiWidth();
 
     /**
      * @return the UI-space height the menus lay out in
      */
     @Invoker("getUiHeight")
-    int cultivation$getUiHeight();
+    int overhaul$getUiHeight();
 }
 //?}

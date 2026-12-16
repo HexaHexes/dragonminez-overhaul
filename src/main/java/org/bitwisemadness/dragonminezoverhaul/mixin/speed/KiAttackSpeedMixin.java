@@ -33,25 +33,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class KiAttackSpeedMixin {
 
     /** The stats of the dispatch currently running. */
-    private static StatsData cultivation$currentStats;
+    private static StatsData overhaul$currentStats;
 
     private KiAttackSpeedMixin() {
     }
 
     @Inject(method = "executeKiAttack", at = @At("HEAD"))
-    private static void cultivation$captureStats(LivingEntity owner, Level level,
+    private static void overhaul$captureStats(LivingEntity owner, Level level,
                                                 KiAttackData data, StatsData statsData,
                                                 float chargeMultiplier,
                                                 CallbackInfoReturnable<Boolean> cir) {
-        cultivation$currentStats = statsData;
+        overhaul$currentStats = statsData;
     }
 
     @Redirect(method = "executeKiAttack", remap = false, at = @At(
             value = "INVOKE",
             target = "Lcom/dragonminez/common/stats/techniques/KiAttackData;getSpeed()F"))
-    private static float cultivation$boostKiAttackSpeed(KiAttackData kiAttack) {
-        StatsData stats = cultivation$currentStats;
-        cultivation$currentStats = null;
+    private static float overhaul$boostKiAttackSpeed(KiAttackData kiAttack) {
+        StatsData stats = overhaul$currentStats;
+        overhaul$currentStats = null;
         if (stats == null) {
             return kiAttack.getSpeed();
         }

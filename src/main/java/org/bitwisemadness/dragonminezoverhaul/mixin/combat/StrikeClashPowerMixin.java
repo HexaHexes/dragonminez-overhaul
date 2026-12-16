@@ -32,7 +32,7 @@ public final class StrikeClashPowerMixin {
      */
     @Redirect(method = "lambda$power$1", at = @At(value = "INVOKE",
             target = "Lcom/dragonminez/common/stats/StatsData;getStrikeDamage()D"))
-    private static double cultivation$noStrikePower(StatsData stats) {
+    private static double overhaul$noStrikePower(StatsData stats) {
         return 0.0D;
     }
 }

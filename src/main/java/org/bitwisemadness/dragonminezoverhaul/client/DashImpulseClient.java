@@ -51,7 +51,7 @@ public final class DashImpulseClient {
             return;
         }
         CombatFlightHandler.injectKnockback(vector.normalize().scale(distance));
-        CombatFlightHandlerAccessor.cultivation$setSustainedDir(direction);
+        CombatFlightHandlerAccessor.overhaul$setSustainedDir(direction);
         player.fallDistance = 0.0F;
     }
 

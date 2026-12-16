@@ -34,7 +34,7 @@ public final class StrikeDamageTypeMixin {
                     + "Lnet/minecraft/world/entity/LivingEntity;DD"
                     + "Lcom/dragonminez/common/events/DMZEvent$DamageSourceType;)V"),
             index = 4)
-    private static DamageSourceType cultivation$strikeIsMeleeTyped(
+    private static DamageSourceType overhaul$strikeIsMeleeTyped(
             DamageSourceType type) {
         return type == DamageSourceType.STRIKE ? DamageSourceType.MELEE : type;
     }
