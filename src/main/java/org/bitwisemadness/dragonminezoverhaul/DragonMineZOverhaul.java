@@ -6,10 +6,8 @@ import com.mojang.logging.LogUtils;
 import net.neoforged.fml.common.Mod;
 *///?} elif forge {
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.common.MinecraftForge;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
-import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
@@ -48,7 +46,6 @@ public final class DragonMineZOverhaul {
     *///?} elif forge {
     public DragonMineZOverhaul() {
         OverhaulConfig.register();
-        ModAttributes.register(FMLJavaModLoadingContext.get().getModEventBus());
         OverhaulNetwork.register();
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onKiAttackFire);

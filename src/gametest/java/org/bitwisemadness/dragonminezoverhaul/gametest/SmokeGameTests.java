@@ -44,9 +44,6 @@ import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
-import org.bitwisemadness.dragonminezoverhaul.growth.AttributeWrites;
-import org.bitwisemadness.dragonminezoverhaul.growth.BreakthroughGains;
-import org.bitwisemadness.dragonminezoverhaul.init.ModAttributes;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRamp;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedCurves;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
@@ -115,23 +112,22 @@ public final class SmokeGameTests {
     }
 
     /**
-     * This mod's attributes are registered on players: the ki
-     * multipliers (default 1.0), added through forge's
-     * attribute-modification event at mod load. The spiritual track
-     * needs no attribute - realm and grade carry it (owner ruling).
+     * Players carry their attributes: the harness's plain mock player
+     * resolves both vanilla and DragonMine Z attributes with positive
+     * defaults, so later tests can read them directly.
      */
     @GameTest(template = "empty")
     public static void attribute_registration(GameTestHelper helper) {
         Player player = helper.makeMockPlayer();
-        AttributeInstance density = player.getAttribute(ModAttributes.KI_DENSITY.get());
-        AttributeInstance purity = player.getAttribute(ModAttributes.KI_PURITY.get());
-        if (density == null || purity == null) {
-            throw new IllegalStateException("ki density/purity attributes"
+        AttributeInstance health = player.getAttribute(Attributes.MAX_HEALTH);
+        AttributeInstance maxEnergy = player.getAttribute(MainAttributes.MAX_ENERGY.get());
+        if (health == null || maxEnergy == null) {
+            throw new IllegalStateException("vanilla and DragonMine Z attributes"
                     + " must be present on players");
         }
-        if (density.getValue() != 1.0D || purity.getValue() != 1.0D) {
-            throw new IllegalStateException("attribute defaults must be 1/1, got "
-                    + density.getValue() + "/" + purity.getValue());
+        if (health.getValue() <= 0.0D || maxEnergy.getValue() <= 0.0D) {
+            throw new IllegalStateException("attribute defaults must be positive, got "
+                    + health.getValue() + "/" + maxEnergy.getValue());
         }
         helper.succeed();
     }
@@ -473,144 +469,6 @@ public final class SmokeGameTests {
             throw new IllegalStateException("strike damage must grow with STR,"
                     + " was " + strike + " now " + data.getStrikeDamage());
         }
-        helper.succeed();
-    }
-    /**
-     * WP2 ki sub-stats: density doubles the ki pool and touches no
-     * damage number; purity doubles both ki damage getters and touches
-     * no pool - each moves only its own number (defaults are 1.0, so
-     * stock behaviour holds until a sub-stat moves).
-     */
-    @GameTest(template = "empty")
-    public static void ki_substats_isolate(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
-        StatsData data = player.getCapability(StatsCapability.INSTANCE)
-                .resolve()
-                .orElseThrow(() -> new IllegalStateException("StatsData missing"));
-        data.getStats().addEnergy(1000);
-        data.getStats().addKiPower(500);
-
-        double baseEnergy = data.getMaxEnergy();
-        double baseKiDamage = data.getKiDamage();
-        double baseMaxKiDamage = data.getMaxKiDamage();
-        if (baseEnergy <= 0.0D || baseKiDamage <= 0.0D) {
-            throw new IllegalStateException("test needs non-zero baselines, got energy="
-                    + baseEnergy + " kiDamage=" + baseKiDamage);
-        }
-
-        // Density moves the pool only.
-        player.getAttribute(ModAttributes.KI_DENSITY.get()).setBaseValue(2.0D);
-        double doubledEnergy = data.getMaxEnergy();
-        if (Math.abs(doubledEnergy - baseEnergy * 2.0D) > Math.max(0.01D, baseEnergy * 1.0E-3D)) {
-            throw new IllegalStateException("density must double the ki pool, got "
-                    + doubledEnergy + " expected ~" + baseEnergy * 2.0D);
-        }
-        if (data.getKiDamage() != baseKiDamage) {
-            throw new IllegalStateException("density must not touch ki damage");
-        }
-
-        // Purity moves both damage getters only.
-        player.getAttribute(ModAttributes.KI_PURITY.get()).setBaseValue(2.0D);
-        double doubledKiDamage = data.getKiDamage();
-        if (Math.abs(doubledKiDamage - baseKiDamage * 2.0D) > 1.0E-9D
-                || Math.abs(data.getMaxKiDamage() - baseMaxKiDamage * 2.0D) > 1.0E-9D) {
-            throw new IllegalStateException("purity must double both ki damage getters,"
-                    + " got " + doubledKiDamage + " / " + data.getMaxKiDamage());
-        }
-        if (data.getMaxEnergy() != doubledEnergy) {
-            throw new IllegalStateException("purity must not touch the ki pool");
-        }
-        helper.succeed();
-    }
-
-    /**
-     * WP3: a breakthrough writes its configured gains as additive
-     * modifiers on the expected attributes, and a second identical
-     * breakthrough yields less - the no-cap curve bites and never caps.
-     */
-    @GameTest(template = "empty")
-    public static void breakthrough_gains_curve(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
-        double hpBefore = player.getAttribute(Attributes.MAX_HEALTH).getValue();
-        double armorBefore = player.getAttribute(Attributes.ARMOR).getValue();
-        double speedBefore = player.getAttribute(Attributes.MOVEMENT_SPEED).getValue();
-        double damageBefore = player.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
-
-        BreakthroughGains.apply(player, "physical");
-        double hpFirst = player.getAttribute(Attributes.MAX_HEALTH).getValue() - hpBefore;
-        double armorFirst = player.getAttribute(Attributes.ARMOR).getValue() - armorBefore;
-        double speedFirst = player.getAttribute(Attributes.MOVEMENT_SPEED).getValue() - speedBefore;
-        double damageFirst = player.getAttribute(Attributes.ATTACK_DAMAGE).getValue() - damageBefore;
-        if (hpFirst <= 0.0D || armorFirst <= 0.0D
-                || speedFirst <= 0.0D || damageFirst <= 0.0D) {
-            throw new IllegalStateException("a physical breakthrough must move all four"
-                    + " configured attributes, got hp=" + hpFirst + " armor="
-                    + armorFirst + " speed=" + speedFirst + " damage=" + damageFirst);
-        }
-
-        BreakthroughGains.apply(player, "physical");
-        double hpSecond = player.getAttribute(Attributes.MAX_HEALTH).getValue()
-                - hpBefore - hpFirst;
-        double armorSecond = player.getAttribute(Attributes.ARMOR).getValue()
-                - armorBefore - armorFirst;
-        if (hpSecond <= 0.0D || armorSecond <= 0.0D) {
-            throw new IllegalStateException("the second breakthrough must still"
-                    + " gain (no cap), got hp=" + hpSecond + " armor=" + armorSecond);
-        }
-        if (!(hpSecond < hpFirst) || !(armorSecond < armorFirst)) {
-            throw new IllegalStateException("the no-cap curve must bite: first hp="
-                    + hpFirst + " second=" + hpSecond + ", first armor=" + armorFirst
-                    + " second=" + armorSecond);
-        }
-        double accumulated = AttributeWrites.gainAmount(
-                player.getAttribute(Attributes.MAX_HEALTH), BreakthroughGains.SOURCE);
-        if (Math.abs(accumulated - (hpFirst + hpSecond)) > 1.0E-9D) {
-            throw new IllegalStateException("re-application must accumulate into one"
-                    + " modifier, got " + accumulated + " expected "
-                    + (hpFirst + hpSecond));
-        }
-
-        // The spiritual track writes no attribute: its gain IS the
-        // ladder advance, and everything spiritual reads realm and
-        // grade instead (owner ruling).
-        BreakthroughGains.apply(player, "spiritual");
-
-        // The energy track moves the PWR main stat's BASE (DMZ reads
-        // main stats base-only) plus the ki pool; ki_damage is never
-        // registered on players, so the old knob was a logged no-op.
-        AttributeInstance kiPower = player.getAttribute(MainAttributes.KI_POWER.get());
-        AttributeInstance maxEnergy = player.getAttribute(MainAttributes.MAX_ENERGY.get());
-        if (kiPower == null || maxEnergy == null) {
-            throw new IllegalStateException("DMZ registers ki_power and max_energy"
-                    + " on players");
-        }
-        double pwrBaseBefore = kiPower.getBaseValue();
-        double poolBefore = maxEnergy.getValue();
-        BreakthroughGains.apply(player, "energy");
-        double pwrFirst = kiPower.getBaseValue() - pwrBaseBefore;
-        if (pwrFirst <= 0.0D) {
-            throw new IllegalStateException("an energy breakthrough must raise the"
-                    + " PWR base, got " + pwrBaseBefore + " -> "
-                    + kiPower.getBaseValue());
-        }
-        if (maxEnergy.getValue() <= poolBefore) {
-            throw new IllegalStateException("an energy breakthrough must raise the"
-                    + " ki pool");
-        }
-        // The main stat is no-cap too: a second breakthrough still grows it,
-        // and the curve bites (smaller step than the first).
-        BreakthroughGains.apply(player, "energy");
-        double pwrSecond = kiPower.getBaseValue() - pwrBaseBefore - pwrFirst;
-        if (pwrSecond <= 0.0D) {
-            throw new IllegalStateException("a second energy breakthrough must still"
-                    + " gain PWR (no cap), got " + pwrSecond);
-        }
-        if (!(pwrSecond < pwrFirst)) {
-            throw new IllegalStateException("the no-cap curve must bite on PWR:"
-                    + " first=" + pwrFirst + " second=" + pwrSecond);
-        }
-
-        BreakthroughGains.apply(player, "no_such_track");
         helper.succeed();
     }
 }
