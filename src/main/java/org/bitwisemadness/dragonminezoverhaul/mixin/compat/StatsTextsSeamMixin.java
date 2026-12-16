@@ -57,7 +57,7 @@ public final class StatsTextsSeamMixin {
      */
     @Inject(method = "valueText", at = @At("HEAD"), cancellable = true,
             remap = false)
-    private static void cultivation$spdSpeedRow(StatsData data, int row,
+    private static void overhaul$spdSpeedRow(StatsData data, int row,
             CallbackInfoReturnable<String> cir) {
         if (row == 7 && OverhaulConfig.speedEnabled()) {
             cir.setReturnValue(String.format(Locale.ROOT, "%.1f",
@@ -76,7 +76,7 @@ public final class StatsTextsSeamMixin {
      */
     @Inject(method = "statistic(Ljava/lang/String;)Ljava/lang/String;",
             at = @At("HEAD"), cancellable = true, remap = false)
-    private static void cultivation$strikeIsMeleeKey(String key,
+    private static void overhaul$strikeIsMeleeKey(String key,
             CallbackInfoReturnable<String> cir) {
         if (key != null && key.contains("strike_damage")) {
             cir.setReturnValue(key.replace("strike_damage", "melee_damage"));
@@ -97,7 +97,7 @@ public final class StatsTextsSeamMixin {
             at = @At(value = "INVOKE",
             target = "Lcom/dragonminez/common/stats/StatsData;"
                     + "getStatScaling(Ljava/lang/String;)D"), remap = false)
-    private static double cultivation$meleeQuotesStr(StatsData data,
+    private static double overhaul$meleeQuotesStr(StatsData data,
             String stat) {
         return data.getStatScaling("SKP".equals(stat) ? "STR" : stat);
     }

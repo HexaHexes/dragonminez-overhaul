@@ -29,7 +29,7 @@ public final class DashCombatFlightMixin {
     }
 
     @Inject(method = "lambda$handleDash$0", at = @At("HEAD"), cancellable = true)
-    private static void cultivation$doubleDash(ServerPlayer player, boolean doubleDash,
+    private static void overhaul$doubleDash(ServerPlayer player, boolean doubleDash,
                                                float zInput, float xInput,
                                                StatsData data, CallbackInfo ci) {
         if (doubleDash && CombatFlightDash.tryDoubleDash(player, zInput, xInput, data)) {
@@ -43,7 +43,7 @@ public final class DashCombatFlightMixin {
     @Redirect(method = "lambda$handleDash$0", remap = false, at = @At(
             value = "INVOKE",
             target = "Lcom/dragonminez/common/stats/character/Status;getFlightMode()I"))
-    private static int cultivation$allowCombatFlightDash(Status status) {
+    private static int overhaul$allowCombatFlightDash(Status status) {
         return Status.FLIGHT_SEARCH;
     }
 
@@ -53,7 +53,7 @@ public final class DashCombatFlightMixin {
     @Inject(method = "lambda$handleDash$0", remap = false, at = @At(
             value = "INVOKE",
             target = "Lcom/dragonminez/common/network/S2C/StatsSyncS2C;<init>(Lnet/minecraft/server/level/ServerPlayer;)V"))
-    private static void cultivation$notifyDashImpulse(ServerPlayer player,
+    private static void overhaul$notifyDashImpulse(ServerPlayer player,
                                                       boolean doubleDash,
                                                       float zInput, float xInput,
                                                       StatsData data, CallbackInfo ci) {

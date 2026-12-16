@@ -26,17 +26,17 @@ public final class StrikeDamageChannelMixin {
     }
 
     @Inject(method = "getStrikeDamage", at = @At("HEAD"), cancellable = true)
-    private void cultivation$strikeIsMelee(CallbackInfoReturnable<Double> cir) {
+    private void overhaul$strikeIsMelee(CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(((StatsData) (Object) this).getMeleeDamage());
     }
 
     @Inject(method = "getStrikeDamageNoForms", at = @At("HEAD"), cancellable = true)
-    private void cultivation$strikeBaseIsMeleeBase(CallbackInfoReturnable<Double> cir) {
+    private void overhaul$strikeBaseIsMeleeBase(CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(((StatsData) (Object) this).getMeleeDamageNoMultipliers());
     }
 
     @Inject(method = "getMaxStrikeDamage", at = @At("HEAD"), cancellable = true)
-    private void cultivation$maxStrikeIsMaxMelee(CallbackInfoReturnable<Double> cir) {
+    private void overhaul$maxStrikeIsMaxMelee(CallbackInfoReturnable<Double> cir) {
         cir.setReturnValue(((StatsData) (Object) this).getMaxMeleeDamage());
     }
 
@@ -48,7 +48,7 @@ public final class StrikeDamageChannelMixin {
      */
     @Redirect(method = "getReducedOffense", at = @At(value = "INVOKE",
             target = "Lcom/dragonminez/common/stats/StatsData;getStrikeDamageNoBonus()D"))
-    private double cultivation$noStrikeOffense(StatsData stats) {
+    private double overhaul$noStrikeOffense(StatsData stats) {
         return 0.0D;
     }
 }

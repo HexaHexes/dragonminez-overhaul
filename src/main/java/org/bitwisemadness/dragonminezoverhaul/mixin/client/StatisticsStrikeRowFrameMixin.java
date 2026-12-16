@@ -37,7 +37,7 @@ public final class StatisticsStrikeRowFrameMixin {
             target = "Lcom/yami/dmzsparking/client/menu/frame/StatsPage;"
                     + "listRow(Lcom/yami/dmzsparking/menu/FrameRules$Box;I)F"),
             remap = false)
-    private float cultivation$compactBand(StatsPage self, FrameRules.Box box,
+    private float overhaul$compactBand(StatsPage self, FrameRules.Box box,
             int row) {
         float y = CharacterFit.statsListRow(box, row);
         if (row == 1) {
