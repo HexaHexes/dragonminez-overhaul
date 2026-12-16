@@ -7,7 +7,10 @@ import net.neoforged.fml.common.Mod;
 *///?} elif forge {
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.init.SpeedAttributes;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
@@ -47,7 +50,10 @@ public final class DragonMineZOverhaul {
     public DragonMineZOverhaul() {
         OverhaulConfig.register();
         OverhaulNetwork.register();
-        MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerTick);
+        SpeedAttributes.register(FMLJavaModLoadingContext.get().getModEventBus());
+        // LOWEST: after DragonMineZ's own stat update (default priority).
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST,
+                SpeedRevampEvents::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onKiAttackFire);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onStrikeCast);
         MinecraftForge.EVENT_BUS.addListener(SpdCombatScalingEvents::onPlayerDash);

@@ -12,6 +12,12 @@ packets, MovementSprintNode/SpeedLimitNode and
 MovementNodeSpeedLimitMixin) derives from the same project under the
 same license.
 
+The movement-engine batch (the flight-speed channel in
+SpeedRevampEvents, the empty-attack sprint grace in
+EmptyAttackSprintGraceMixin and SpeedRevampClientEvents, and the
+sprint-exhaustion extra) derives from the same project under the
+same license.
+
 The gui.dmzrevamp.* speed and swim/dash tooltip strings in
 assets/dragonminez_overhaul/lang/en_us.json are copied verbatim from
 the same project (they light up when the OverhaulGate seam opens

@@ -32,10 +32,13 @@ public final class SmokeGameTests {
 package org.bitwisemadness.dragonminezoverhaul.gametest;
 
 import com.dragonminez.common.init.MainAttributes;
+import com.dragonminez.common.init.MainEffects;
+import com.dragonminez.common.init.EntityAttributes;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -468,6 +471,142 @@ public final class SmokeGameTests {
         if (data.getStrikeDamage() <= strike) {
             throw new IllegalStateException("strike damage must grow with STR,"
                     + " was " + strike + " now " + data.getStrikeDamage());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * WP2b flight channel: no fly effect means no modifier; with the
+     * effect the paired SPD/ki-power bonus applies through the mode
+     * multiplier (combat 1.0 = +50% at the reference pair, search 0.25
+     * = +12.5%), the fast-flight ramp builds while the aura holds, and
+     * losing the effect clears both the modifier and the ramp state.
+     */
+    @GameTest(template = "empty")
+    public static void spd_flight_channel(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        data.getStatus().setHasCreatedCharacter(true);
+        data.getStats().setStrikePower(10000);
+        data.getStats().setKiPower(10000);
+        data.getSkills().registerDefaultSkill("fly", 5);
+        data.getSkills().getSkill("fly").setActive(true);
+        data.getStatus().setFlightMode(Status.FLIGHT_COMBAT);
+        player.setSprinting(true);
+        AttributeInstance flySpeed = player.getAttribute(EntityAttributes.FLY_SPEED.get());
+        if (flySpeed == null) {
+            throw new IllegalStateException("FLY_SPEED attribute must be present"
+                    + " on players");
+        }
+
+        // No fly effect: the channel stays off entirely.
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        if (flySpeed.getModifier(SpeedRevampEvents.FLY_UUID) != null) {
+            throw new IllegalStateException("without the fly effect no flight"
+                    + " modifier may exist");
+        }
+
+        // Combat flight: paired 10000/10000 -> 50% x 1.0, under every cap.
+        player.addEffect(new MobEffectInstance(MainEffects.FLY.get(), 1200));
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        AttributeModifier combat = flySpeed.getModifier(SpeedRevampEvents.FLY_UUID);
+        if (combat == null || Math.abs(combat.getAmount() - 0.5D) > 1.0E-9D) {
+            throw new IllegalStateException("expected +50% combat flight at the"
+                    + " reference pair, got "
+                    + (combat == null ? "no modifier" : combat.getAmount()));
+        }
+        if (SpeedRevampEvents.currentFlightRampTicks(player) != 2) {
+            throw new IllegalStateException("the fast-flight aura must build the"
+                    + " ramp, got " + SpeedRevampEvents.currentFlightRampTicks(player));
+        }
+
+        // Search flight takes the smaller configured share.
+        data.getStatus().setFlightMode(Status.FLIGHT_SEARCH);
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        AttributeModifier search = flySpeed.getModifier(SpeedRevampEvents.FLY_UUID);
+        if (search == null || Math.abs(search.getAmount() - 0.125D) > 1.0E-9D) {
+            throw new IllegalStateException("expected +12.5% search flight (0.25"
+                    + " multiplier), got "
+                    + (search == null ? "no modifier" : search.getAmount()));
+        }
+
+        // The effect is the channel's gate: gone means cleared.
+        player.removeEffect(MainEffects.FLY.get());
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        if (flySpeed.getModifier(SpeedRevampEvents.FLY_UUID) != null) {
+            throw new IllegalStateException("losing the fly effect must remove the"
+                    + " flight modifier");
+        }
+        if (SpeedRevampEvents.currentFlightRampTicks(player) != 0) {
+            throw new IllegalStateException("losing the fly effect must drop the"
+                    + " flight ramp state");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * WP2b sprint grace: an empty swing's 8-tick grace keeps the ramp
+     * building while the player is not sprinting, expires exactly after
+     * eight applications (then decay resumes), and the sprint-
+     * exhaustion extra zeroes hunger drain while sprinting.
+     */
+    @GameTest(template = "empty")
+    public static void spd_sprint_grace(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer();
+        StatsData data = player.getCapability(StatsCapability.INSTANCE)
+                .resolve()
+                .orElseThrow(() -> new IllegalStateException("StatsData capability missing"));
+        data.getStatus().setHasCreatedCharacter(true);
+        data.getStats().setStrikePower(300000);
+
+        // No sprint, no grace: the ramp never builds.
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        if (SpeedRevampEvents.currentRampTicks(player) != 0) {
+            throw new IllegalStateException("without sprint or grace the ramp must"
+                    + " stay at zero");
+        }
+
+        // The grace counts as sprinting and ticks down per application.
+        SpeedRevampEvents.markAttackGrace(player, true);
+        for (int i = 0; i < SpeedRevampEvents.ATTACK_GRACE_TICKS; i++) {
+            SpeedRevampEvents.applySpeedRevamp(player, data);
+        }
+        if (SpeedRevampEvents.currentRampTicks(player)
+                != SpeedRevampEvents.ATTACK_GRACE_TICKS) {
+            throw new IllegalStateException("the grace must build the ramp for its"
+                    + " full 8 ticks, got "
+                    + SpeedRevampEvents.currentRampTicks(player));
+        }
+        if (SpeedRevampEvents.attackGraceTicks(player) != 0) {
+            throw new IllegalStateException("the grace must be consumed exactly,"
+                    + " left " + SpeedRevampEvents.attackGraceTicks(player));
+        }
+
+        // Grace gone, still not sprinting: decay resumes.
+        SpeedRevampEvents.applySpeedRevamp(player, data);
+        if (SpeedRevampEvents.currentRampTicks(player)
+                != SpeedRevampEvents.ATTACK_GRACE_TICKS - 1) {
+            throw new IllegalStateException("an exhausted grace must fall back to"
+                    + " decay, got " + SpeedRevampEvents.currentRampTicks(player));
+        }
+
+        // A connected hit drops the grace immediately.
+        SpeedRevampEvents.markAttackGrace(player, true);
+        SpeedRevampEvents.markAttackGrace(player, false);
+        if (SpeedRevampEvents.attackGraceTicks(player) != 0) {
+            throw new IllegalStateException("a connected hit must drop the grace");
+        }
+
+        // The sprint-exhaustion extra drains hunger sprint drain away.
+        player.setSprinting(true);
+        player.getFoodData().setExhaustion(5.0F);
+        SpeedRevampEvents.suppressSprintExhaustion(player);
+        if (player.getFoodData().getExhaustionLevel() != 0.0F) {
+            throw new IllegalStateException("sprint exhaustion must be suppressed,"
+                    + " got " + player.getFoodData().getExhaustionLevel());
         }
         helper.succeed();
     }

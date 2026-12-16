@@ -42,9 +42,14 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue SPEED_BASE_CAP_PERCENT;
     private static final ForgeConfigSpec.DoubleValue SPEED_MOVEMENT_SOFT_CAP;
     private static final ForgeConfigSpec.DoubleValue SPEED_SWIM_SOFT_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_FLIGHT_SOFT_CAP;
+    private static final ForgeConfigSpec.DoubleValue SPEED_FLIGHT_BONUS_MULTIPLIER;
+    private static final ForgeConfigSpec.DoubleValue SPEED_SEARCH_FLIGHT_BONUS_MULTIPLIER;
+    private static final ForgeConfigSpec.DoubleValue SPEED_FLIGHT_BASE_CAP_PERCENT;
     private static final ForgeConfigSpec.DoubleValue SPEED_OVERFLOW_EFFICIENCY;
     private static final ForgeConfigSpec.IntValue SPEED_RAMP_TICKS;
     private static final ForgeConfigSpec.IntValue SPEED_RAMP_DECAY;
+    private static final ForgeConfigSpec.BooleanValue SPEED_SPRINT_EXHAUSTION_SUPPRESSION;
     private static final ForgeConfigSpec.DoubleValue SPEED_COOLDOWN_CAP;
     private static final ForgeConfigSpec.DoubleValue SPEED_ATTACK_INCREASE_CAP;
     private static final ForgeConfigSpec.DoubleValue SPEED_COMBAT_CURVE_REFERENCE;
@@ -62,9 +67,9 @@ public final class OverhaulConfig {
                 .defineInRange("resourceStorageStep", STOCK_STORAGE_STEP, 0.0D, 1.0D);
         builder.pop();
 
-        builder.comment("SPD speed surface: movement, attack and swim speed scale",
-                "with SPD through a ramped, soft-capped curve (overhaul issue #1",
-                "WP2b). All values are knobs - defaults are our tuning.").push("speed");
+        builder.comment("SPD speed surface: movement, attack, swim and flight speed",
+                "scale with SPD through a ramped, soft-capped curve (overhaul",
+                "issue #1 WP2b). All values are knobs - defaults are our tuning.").push("speed");
         SPEED_ENABLED = builder
                 .comment("Master switch: false removes every SPD speed modifier (stock DMZ feel).")
                 .define("enabled", true);
@@ -106,6 +111,25 @@ public final class OverhaulConfig {
         SPEED_SWIM_SOFT_CAP = builder
                 .comment("Swim bonus soft cap, same squeeze rule as movement.")
                 .defineInRange("swimSoftCapPercent", 500.0D, 0.0D, 1.0E6D);
+        SPEED_FLIGHT_BONUS_MULTIPLIER = builder
+                .comment("Multiplier on the flight bonus (SPD paired with the ki power",
+                        "stat): combat flight takes the full curve, matching the",
+                        "movement channel's scale.")
+                .defineInRange("flightBonusMultiplier", 1.0D, 0.0D, 100.0D);
+        SPEED_SEARCH_FLIGHT_BONUS_MULTIPLIER = builder
+                .comment("Multiplier for search flight: the utility hover mode takes a",
+                        "smaller share so exploration pacing stays close to stock",
+                        "DragonMineZ (0.25 = a quarter of the paired bonus).")
+                .defineInRange("searchFlightBonusMultiplier", 0.25D, 0.0D, 100.0D);
+        SPEED_FLIGHT_SOFT_CAP = builder
+                .comment("Flight bonus soft cap, same squeeze rule as movement. Sits",
+                        "under DragonMineZ's own 4x fly-speed clamp (300%) so the",
+                        "overflow efficiency governs flight before the clamp bites.")
+                .defineInRange("flightSoftCapPercent", 250.0D, 0.0D, 1.0E6D);
+        SPEED_FLIGHT_BASE_CAP_PERCENT = builder
+                .comment("Flight bonus reachable without a completed fast-flight ramp;",
+                        "above this the ramp gates the rest, same rule as movement.")
+                .defineInRange("flightBaseCapPercent", 100.0D, 0.0D, 1.0E6D);
         SPEED_OVERFLOW_EFFICIENCY = builder
                 .comment("Fraction of bonus above the soft cap that still applies:",
                         "0.0005 means 0.05% of the overflow.")
@@ -117,6 +141,11 @@ public final class OverhaulConfig {
         SPEED_RAMP_DECAY = builder
                 .comment("Ramp ticks lost per tick spent not sprinting.")
                 .defineInRange("rampDecayTicks", 1, 1, 1000000);
+        SPEED_SPRINT_EXHAUSTION_SUPPRESSION = builder
+                .comment("When true, sprinting drains no hunger exhaustion - movement",
+                        "balance comes from SPD instead (the Overhaul extra, config-",
+                        "gated per the WP2b map).")
+                .define("sprintExhaustionSuppression", true);
         SPEED_COOLDOWN_CAP = builder
                 .comment("Maximum ki-attack cooldown reduction from SPD: 0.75 = 75%.")
                 .defineInRange("cooldownReductionCap", 0.75D, 0.0D, 1.0D);
@@ -165,7 +194,7 @@ public final class OverhaulConfig {
         return RESOURCE_STORAGE_STEP.get();
     }
 
-    /** @return whether SPD modifies movement/attack/swim speed */
+    /** @return whether SPD modifies movement/attack/swim/flight speed */
     public static boolean speedEnabled() {
         return !SPEC.isLoaded() || SPEED_ENABLED.get();
     }
@@ -227,6 +256,26 @@ public final class OverhaulConfig {
         return SPEC.isLoaded() ? SPEED_SWIM_SOFT_CAP.get() : 500.0D;
     }
 
+    /** @return multiplier on the paired SPD/ki-power flight bonus */
+    public static double speedFlightMultiplier() {
+        return SPEC.isLoaded() ? SPEED_FLIGHT_BONUS_MULTIPLIER.get() : 1.0D;
+    }
+
+    /** @return multiplier on the search (utility) flight bonus */
+    public static double speedSearchFlightMultiplier() {
+        return SPEC.isLoaded() ? SPEED_SEARCH_FLIGHT_BONUS_MULTIPLIER.get() : 0.25D;
+    }
+
+    /** @return flight soft-cap threshold in bonus percent */
+    public static double speedFlightSoftCap() {
+        return SPEC.isLoaded() ? SPEED_FLIGHT_SOFT_CAP.get() : 250.0D;
+    }
+
+    /** @return flight bonus percent reachable without a completed ramp */
+    public static double speedFlightBaseCapPercent() {
+        return SPEC.isLoaded() ? SPEED_FLIGHT_BASE_CAP_PERCENT.get() : 100.0D;
+    }
+
     /** @return the fraction of above-cap bonus that still applies */
     public static double speedOverflowEfficiency() {
         return SPEC.isLoaded() ? SPEED_OVERFLOW_EFFICIENCY.get() : 0.0005D;
@@ -268,6 +317,10 @@ public final class OverhaulConfig {
     /** @return ramp ticks lost per tick not sprinting */
     public static int speedRampDecay() {
         return SPEC.isLoaded() ? SPEED_RAMP_DECAY.get() : 1;
+    }
+    /** @return whether sprinting drains no hunger exhaustion */
+    public static boolean speedSprintExhaustionSuppression() {
+        return !SPEC.isLoaded() || SPEED_SPRINT_EXHAUSTION_SUPPRESSION.get();
     }
 }
 //?}

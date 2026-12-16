@@ -1,8 +1,11 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.speed;
 
+import com.dragonminez.common.init.EntityAttributes;
+import com.dragonminez.common.init.MainEffects;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
+import com.dragonminez.common.stats.character.Status;
 import com.dragonminez.common.stats.skills.Skills;
 import java.util.Map;
 import java.util.UUID;
@@ -21,16 +24,21 @@ import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.network.SyncSpeedLimitS2C;
 
 /**
- * The SPD speed surface (overhaul issue #1 WP2b): every server tick SPD
- * drives movement, attack and swim speed through {@link SpeedRamp}'s
- * curve - raw percent from the reference conversion, soft-cap squeeze,
- * and a sprint-held quadratic ramp above the base cap.
+ * The SPD speed surface (overhaul issue #1 WP2b): every server tick four
+ * attribute modifiers - move, attack, swim and flight - are recomputed
+ * from SPD through {@link SpeedRamp}'s curve: raw percent from the
+ * reference conversion, soft-cap squeeze, and a sprint-held quadratic
+ * ramp above the base cap. Registered at {@code LOWEST} so it runs after
+ * DragonMineZ's own stat update (its player tick sits at the default
+ * priority); the empty-attack sprint grace arrives through
+ * {@code EmptyAttackSprintGraceMixin}.
  *
  * <p>Curve design derived from DragonMineZ-Overhaul by Lirou Mage
  * (GPL-3.0) - see CREDITS.txt. Our tuning lives in
- * {@link OverhaulConfig}'s {@code speed} section. Server-side only: the
- * modifiers ride vanilla's attribute sync, so the client sees the result
- * without a mirror tick.</p>
+ * {@link OverhaulConfig}'s {@code speed} section. The modifiers ride
+ * vanilla's attribute sync; the client mirror
+ * ({@code SpeedRevampClientEvents}) keeps the ramp and the combat grace
+ * local so fluid-running and sprint restore feel immediate.</p>
  */
 public final class SpeedRevampEvents {
 
@@ -43,12 +51,30 @@ public final class SpeedRevampEvents {
     /** Stable modifier id: the SPD swim-speed bonus. */
     public static final UUID SWIM_UUID =
             UUID.fromString("7b3f2c50-9e67-4d42-8a8f-3c4d5e6f7081");
+    /** Stable modifier id: the SPD flight-speed bonus. */
+    public static final UUID FLY_UUID =
+            UUID.fromString("9d5b4e72-b089-4f64-8c01-5e6f70819203");
+
+    /**
+     * Player-data key of the empty-attack sprint grace: DMZ's attack
+     * request writes {@link #ATTACK_GRACE_TICKS} on an empty swing and
+     * drops it the moment the swing connects.
+     */
+    public static final String ATTACK_GRACE_TAG =
+            "dragonminez_overhaul.empty_attack_sprint_grace";
+    /** Ticks an empty swing keeps the ramp counting as sprinting (WP2b). */
+    public static final int ATTACK_GRACE_TICKS = 8;
 
     private static final String MOVE_NAME = "dragonminez_overhaul.spd_movement";
     private static final String ATTACK_NAME = "dragonminez_overhaul.spd_attack";
     private static final String SWIM_NAME = "dragonminez_overhaul.spd_swim";
+    private static final String FLY_NAME = "dragonminez_overhaul.spd_flight";
+
+    /** Search flight only counts as fast while clearly moving (DMZ's own bar). */
+    private static final double SEARCH_FAST_FLIGHT_THRESHOLD_SQR = 0.55D * 0.55D;
 
     private static final Map<UUID, RampState> RAMP = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> FLIGHT_RAMP = new ConcurrentHashMap<>();
 
     private SpeedRevampEvents() {
     }
@@ -59,8 +85,9 @@ public final class SpeedRevampEvents {
     }
 
     /**
-     * Server tick (END phase): recompute every SPD modifier after DMZ's
-     * own stat updates for the tick.
+     * Server tick (END phase, {@code LOWEST} priority): recompute every
+     * SPD modifier after DragonMineZ's own stat updates for the tick,
+     * then apply the sprint-exhaustion extra.
      *
      * @param event the player tick
      */
@@ -77,10 +104,11 @@ public final class SpeedRevampEvents {
             return;
         }
         applySpeedRevamp(player, data);
+        suppressSprintExhaustion(player);
     }
 
     /**
-     * Computes and applies the three SPD modifiers for one player.
+     * Computes and applies the four SPD modifiers for one player.
      * Public so the gametest can drive it without waiting for a tick.
      *
      * @param player the player receiving the modifiers
@@ -103,32 +131,19 @@ public final class SpeedRevampEvents {
         double reference = OverhaulConfig.speedReferenceValue();
         double referenceBonus = OverhaulConfig.speedReferenceBonus();
         double overflow = OverhaulConfig.speedOverflowEfficiency();
-        double spdPercent = SpeedRamp.scaledBonusPercent(spd, reference, referenceBonus);
         double strPercent = SpeedRamp.scaledBonusPercent(str, reference, referenceBonus);
 
-        // Ramp: builds while sprinting, decays otherwise; the sprint skill
-        // (active, levelled, power release ready, not stunned) shortens it.
-        boolean sprinting = player.isSprinting();
+        // Ramp: builds while sprinting (an empty swing's grace counts),
+        // decays otherwise; the sprint skill shortens the full ramp.
+        boolean sprinting = countsAsSprintingForRamp(player);
         int effectiveTicks = effectiveRampTicks(data);
         RampState state = RAMP.computeIfAbsent(player.getUUID(), ignored -> new RampState());
-        if (sprinting) {
-            state.ticks = Math.min(effectiveTicks, state.ticks + 1);
-        } else {
-            state.ticks = Math.max(0, state.ticks - OverhaulConfig.speedRampDecay());
-        }
-        double progress = SpeedRamp.progress(state.ticks, effectiveTicks);
-        // Weight/gravity shave the caps (WP2c): the heavier the load,
-        // the less of the curve is reachable.
-        double weight = SpeedCurves.weightFactor(player);
-        double baseCap = OverhaulConfig.speedBaseCapPercent() * weight;
+        state.ticks = SpeedRamp.stepRamp(state.ticks, sprinting, effectiveTicks,
+                OverhaulConfig.speedRampDecay());
 
         // Movement: raw -> soft cap -> sprint ramp, then the player's
         // own limit (WP4) takes its share of the positive bonus.
-        double rawMove = spdPercent * OverhaulConfig.speedMovementMultiplier();
-        double cappedMove = SpeedRamp.softCap(rawMove,
-                OverhaulConfig.speedMovementSoftCap() * weight, overflow);
-        double moveBonus = applyLimit(player, SpeedRamp.ramped(cappedMove,
-                baseCap, progress, sprinting));
+        double moveBonus = movementBonusPercent(player, data, state.ticks, sprinting);
         setModifier(moveSpeed, MOVE_UUID, MOVE_NAME, moveBonus / 100.0D);
 
         // Fluid running rides the same total speed (WP2d).
@@ -138,17 +153,178 @@ public final class SpeedRevampEvents {
         double rawSwim = SpeedRamp.scaledBonusPercent((spd + str) / 2.0D,
                 reference, referenceBonus) * OverhaulConfig.speedSwimMultiplier();
         double swimBonus = applyLimit(player, SpeedRamp.softCap(rawSwim,
-                OverhaulConfig.speedSwimSoftCap() * weight, overflow));
+                OverhaulConfig.speedSwimSoftCap() * SpeedCurves.weightFactor(player),
+                overflow));
         setModifier(swimSpeed, SWIM_UUID, SWIM_NAME, swimBonus / 100.0D);
 
         // Attack: SPD minus half STR (heavy hitters swing slower), floored.
         if (OverhaulConfig.speedAttackChange()) {
-            double attackBonus = SpeedRamp.attackBonusPercent(spdPercent, strPercent,
+            double attackBonus = SpeedRamp.attackBonusPercent(
+                    SpeedRamp.scaledBonusPercent(spd, reference, referenceBonus),
+                    strPercent,
                     OverhaulConfig.speedAttackMeleeDecrease(),
                     OverhaulConfig.speedAttackMaxDecrease());
             setModifier(attackSpeed, ATTACK_UUID, ATTACK_NAME, attackBonus / 100.0D);
         } else {
             attackSpeed.removeModifier(ATTACK_UUID);
+        }
+
+        // Flight: the fourth channel, gated on DragonMineZ's fly effect.
+        applyFlightRevamp(player, data);
+    }
+
+    /**
+     * The movement-channel curve, shared by the server engine and the
+     * client mirror: SPD percent, movement multiplier, gravity-scaled
+     * soft cap, gravity-scaled base cap through the sprint ramp, then
+     * the player's radial limit.
+     *
+     * @param player the bonus holder
+     * @param data their stats
+     * @param rampTicks their current ramp ticks
+     * @param canKeepRamp whether the ramp may open above the base cap
+     * @return the movement bonus percent
+     */
+    public static double movementBonusPercent(Player player, StatsData data,
+                                              int rampTicks, boolean canKeepRamp) {
+        double reference = OverhaulConfig.speedReferenceValue();
+        double referenceBonus = OverhaulConfig.speedReferenceBonus();
+        double spdPercent = SpeedRamp.scaledBonusPercent(
+                data.getStats().getStrikePower(), reference, referenceBonus);
+        double weight = SpeedCurves.weightFactor(player);
+        double progress = SpeedRamp.progress(rampTicks, effectiveRampTicks(data));
+        double rawMove = spdPercent * OverhaulConfig.speedMovementMultiplier();
+        double cappedMove = SpeedRamp.softCap(rawMove,
+                OverhaulConfig.speedMovementSoftCap() * weight,
+                OverhaulConfig.speedOverflowEfficiency());
+        return applyLimit(player, SpeedRamp.ramped(cappedMove,
+                OverhaulConfig.speedBaseCapPercent() * weight, progress, canKeepRamp));
+    }
+
+    /**
+     * The flight channel (WP2b): while DragonMineZ's fly effect is on,
+     * SPD paired with the ki power stat drives the {@code FLY_SPEED}
+     * attribute through the mode multiplier, soft cap and the
+     * fast-flight ramp. DragonMineZ's own flight code reads this
+     * attribute on both sides, so the modifier is the whole seam.
+     *
+     * @param player the flying player
+     * @param data their stats
+     */
+    private static void applyFlightRevamp(Player player, StatsData data) {
+        AttributeInstance flySpeed = player.getAttribute(EntityAttributes.FLY_SPEED.get());
+        if (flySpeed == null) {
+            return;
+        }
+        UUID playerId = player.getUUID();
+        if (!player.hasEffect(MainEffects.FLY.get())) {
+            flySpeed.removeModifier(FLY_UUID);
+            FLIGHT_RAMP.remove(playerId);
+            return;
+        }
+
+        boolean combatFlight = data.getStatus().getFlightMode() == Status.FLIGHT_COMBAT;
+        boolean aura = isFastFlightAuraActive(player, data, combatFlight);
+        int effectiveTicks = effectiveRampTicks(data);
+        int flightTicks = FLIGHT_RAMP.getOrDefault(playerId, 0);
+        flightTicks = SpeedRamp.stepRamp(flightTicks, aura, effectiveTicks,
+                OverhaulConfig.speedRampDecay());
+        FLIGHT_RAMP.put(playerId, flightTicks);
+
+        double reference = OverhaulConfig.speedReferenceValue();
+        double referenceBonus = OverhaulConfig.speedReferenceBonus();
+        double paired = SpeedRamp.scaledBonusPercent(
+                (data.getStats().getStrikePower() + data.getStats().getKiPower()) / 2.0D,
+                reference, referenceBonus);
+        double multiplier = combatFlight
+                ? OverhaulConfig.speedFlightMultiplier()
+                : OverhaulConfig.speedSearchFlightMultiplier();
+        double weight = SpeedCurves.weightFactor(player);
+        double rawFlight = paired * multiplier;
+        double cappedFlight = SpeedRamp.softCap(rawFlight,
+                OverhaulConfig.speedFlightSoftCap() * weight,
+                OverhaulConfig.speedOverflowEfficiency());
+        double progress = SpeedRamp.progress(flightTicks, effectiveTicks);
+        double flightBonus = applyLimit(player, SpeedRamp.ramped(cappedFlight,
+                OverhaulConfig.speedFlightBaseCapPercent() * weight, progress, true));
+        setModifier(flySpeed, FLY_UUID, FLY_NAME, flightBonus / 100.0D);
+    }
+
+    /**
+     * Mirrors DragonMineZ's fast-flight aura for the ramp: the fly
+     * skill must be active and the player sprinting - combat flight
+     * always counts, search flight only above DMZ's own speed bar.
+     *
+     * @param player the flying player
+     * @param data their stats
+     * @param combatFlight whether combat flight mode is active
+     * @return whether the flight ramp builds this tick
+     */
+    private static boolean isFastFlightAuraActive(Player player, StatsData data,
+                                                  boolean combatFlight) {
+        if (!data.getSkills().isSkillActive("fly") || !player.isSprinting()) {
+            return false;
+        }
+        return combatFlight
+                || player.getDeltaMovement().lengthSqr() > SEARCH_FAST_FLIGHT_THRESHOLD_SQR;
+    }
+
+    /**
+     * Whether this tick counts as ramping: sprinting counts (and eats
+     * any grace left by an empty swing); otherwise the grace counts and
+     * ticks down. The grace keeps a swing from breaking the ramp while
+     * the client corrects its sprint state (WP2b, 8-tick window).
+     *
+     * @param player the player
+     * @return whether the ramp builds this tick
+     */
+    private static boolean countsAsSprintingForRamp(Player player) {
+        if (player.isSprinting()) {
+            markAttackGrace(player, false);
+            return true;
+        }
+        int grace = attackGraceTicks(player);
+        if (grace <= 0) {
+            return false;
+        }
+        player.getPersistentData().putInt(ATTACK_GRACE_TAG, grace - 1);
+        return true;
+    }
+
+    /**
+     * Starts or drops the empty-attack sprint grace (called by
+     * {@code EmptyAttackSprintGraceMixin} on DMZ's attack request).
+     *
+     * @param player the player
+     * @param grace true to start the {@link #ATTACK_GRACE_TICKS} grace,
+     *     false to drop it (the swing connected)
+     */
+    public static void markAttackGrace(Player player, boolean grace) {
+        if (grace) {
+            player.getPersistentData().putInt(ATTACK_GRACE_TAG, ATTACK_GRACE_TICKS);
+        } else {
+            player.getPersistentData().remove(ATTACK_GRACE_TAG);
+        }
+    }
+
+    /**
+     * @param player the player
+     * @return the grace ticks left (gametest/inspection hook)
+     */
+    public static int attackGraceTicks(Player player) {
+        return player.getPersistentData().getInt(ATTACK_GRACE_TAG);
+    }
+
+    /**
+     * Stops vanilla sprint hunger drain while the sprint-exhaustion
+     * extra is on: movement balance comes from SPD instead (WP2b).
+     *
+     * @param player the player
+     */
+    public static void suppressSprintExhaustion(Player player) {
+        if (OverhaulConfig.speedSprintExhaustionSuppression() && player.isSprinting()
+                && player.getFoodData().getExhaustionLevel() > 0.0F) {
+            player.getFoodData().setExhaustion(0.0F);
         }
     }
 
@@ -182,6 +358,14 @@ public final class SpeedRevampEvents {
         return state == null ? 0 : state.ticks;
     }
 
+    /**
+     * @param player the player
+     * @return the current fast-flight ramp ticks (gametest hook)
+     */
+    public static int currentFlightRampTicks(Player player) {
+        return FLIGHT_RAMP.getOrDefault(player.getUUID(), 0);
+    }
+
     /** Drops ramp state when a player leaves or respawns. */
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         RAMP.remove(event.getEntity().getUUID());
@@ -191,6 +375,7 @@ public final class SpeedRevampEvents {
     /** The respawned entity is a fresh body: drop the stale ramp state. */
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         RAMP.remove(event.getEntity().getUUID());
+        FLIGHT_RAMP.remove(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer player) {
             syncLimit(player);
         }
@@ -261,7 +446,13 @@ public final class SpeedRevampEvents {
         if (swimSpeed != null) {
             swimSpeed.removeModifier(SWIM_UUID);
         }
+        AttributeInstance flySpeed = player.getAttribute(EntityAttributes.FLY_SPEED.get());
+        if (flySpeed != null) {
+            flySpeed.removeModifier(FLY_UUID);
+        }
         RAMP.remove(player.getUUID());
+        FLIGHT_RAMP.remove(player.getUUID());
+        markAttackGrace(player, false);
     }
 }
 //?}
