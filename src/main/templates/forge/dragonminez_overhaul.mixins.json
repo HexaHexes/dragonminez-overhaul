@@ -18,6 +18,7 @@
     "combat.StrikeDamageTypeMixin",
     "stats.StrikeDamageChannelMixin",
     "resources.ResourcePrecisionMixin",
+    "speed.EmptyAttackSprintGraceMixin",
     "speed.KiAttackSpeedMixin"
   ],
   "injectors": {

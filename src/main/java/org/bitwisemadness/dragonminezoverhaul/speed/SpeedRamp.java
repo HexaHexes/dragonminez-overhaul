@@ -110,5 +110,24 @@ public final class SpeedRamp {
         double effective = Math.max(1.0D, effectiveRampTicks);
         return Math.min(1.0D, Math.max(0.0D, elapsedTicks) / effective);
     }
+
+    /**
+     * One ramp step: builds by one tick up to the effective length while
+     * {@code builds} holds, otherwise decays by the decay step - the
+     * sprint-held ramp shared by the server engine and its client mirror.
+     *
+     * @param ticks the current ramp ticks
+     * @param builds whether this tick counts as ramping
+     * @param effectiveRampTicks the ticks a full ramp takes
+     * @param decayStep ticks lost per non-ramping tick
+     * @return the new ramp tick count (>= 0)
+     */
+    public static int stepRamp(int ticks, boolean builds, int effectiveRampTicks,
+                               int decayStep) {
+        if (builds) {
+            return Math.min(Math.max(1, effectiveRampTicks), Math.max(0, ticks) + 1);
+        }
+        return Math.max(0, ticks - Math.max(1, decayStep));
+    }
 }
 //?}
