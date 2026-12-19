@@ -23,6 +23,11 @@ them where our other addons need a foundation.
 - **Replaces overlapping features**: where a kept piece overlaps DMZ
   Sparking (prestige UI, stats frame, Fusion Reborn, training), this mod's
   version takes over - never both at once.
+- **Wish cooldowns**: after a dragon grants a wish, that ball set's timer
+  runs (Earth 24h, Namek 48h, Super 72h by default, each with its own
+  knob). While it runs, the dragon refuses the wish and an assembled altar
+  refuses to summon, both telling you how long is left. Timers run on
+  wall-clock or playtime, per account or shared server-wide.
 
 `dragonminez-cultivation` (realms, meditation, alchemy) builds on this mod's
 stat surface - that dependency points one way, and this mod never needs

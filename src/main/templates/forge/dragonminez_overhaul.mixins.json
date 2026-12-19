@@ -19,7 +19,9 @@
     "stats.StrikeDamageChannelMixin",
     "resources.ResourcePrecisionMixin",
     "speed.EmptyAttackSprintGraceMixin",
-    "speed.KiAttackSpeedMixin"
+    "speed.KiAttackSpeedMixin",
+    "dbcooldowns.DragonBallUseGuardMixin",
+    "dbcooldowns.GrantWishGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1
