@@ -11,18 +11,22 @@ import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 
 /**
  * The wish-cooldown service: it owns the playtime reference, gates every
- * store access on the {@code dbCooldowns} switch and exposes the two entry
- * points the wish flow calls (charter issue #36 step 1).
+ * store access on the {@code dbCooldowns} switch, exposes the two entry
+ * points the wish flow calls (charter issue #36 step 1) and, from step 2,
+ * the guard and commit points the wish mixins call.
  *
  * <p>Listeners are instance methods registered once from the mod
- * constructor. Nothing here touches DragonMineZ itself yet - the step that
- * hooks the wish is separate - so the timers this class can start are the
- * ones its callers ask for.</p>
+ * constructor, which also installs the instance the mixins consult. The
+ * store seam keeps a disabled feature from touching anything: an
+ * unresolvable store reads as free and writes nothing.</p>
  */
 public final class DbCooldowns {
 
     /** How often a dirty store is flushed to disk, in server ticks. */
     private static final int FLUSH_INTERVAL_TICKS = 200;
+
+    /** The instance the mixin entry points consult; null until installed. */
+    private static DbCooldowns instance;
 
     private final CooldownDataAccess access;
     private final PlaytimeClocks playtime;
@@ -37,6 +41,29 @@ public final class DbCooldowns {
     public DbCooldowns(CooldownDataAccess access) {
         this(access, new PlaytimeClocks(System::nanoTime), System::currentTimeMillis,
                 ProfileSource.ACCOUNT);
+    }
+
+    /**
+     * Creates the service and installs it as the instance the wish mixins
+     * consult. The mod constructor's way of wiring; tests construct
+     * directly instead and leave the installed instance alone.
+     *
+     * @param access the store seam; see {@link OverworldCooldownData}
+     * @return the installed service
+     */
+    public static DbCooldowns install(CooldownDataAccess access) {
+        DbCooldowns service = new DbCooldowns(access);
+        instance = service;
+        return service;
+    }
+
+    /**
+     * The service the wish mixins consult.
+     *
+     * @return the installed service, or null before the mod has constructed
+     */
+    public static DbCooldowns getInstance() {
+        return instance;
     }
 
     DbCooldowns(CooldownDataAccess access, PlaytimeClocks playtime,
@@ -77,6 +104,58 @@ public final class DbCooldowns {
             return 0L;
         }
         return data.remainingActive(set, player, identity(), profiles, wallClock.getAsLong());
+    }
+
+    /**
+     * Decides one wish: blocked with the time left, ready to spend the
+     * carried ticket, or untimed when this mod does not time the wish
+     * (feature off, set unknown, character profile not ready).
+     *
+     * <p>The decision writes nothing - the ticket is a plan, not a spend -
+     * so a caller that never commits it leaves no trace.</p>
+     *
+     * @param set the ball set the wish targets, may be unknown
+     * @param wisher the account the cooldown belongs to
+     * @return the verdict
+     */
+    public WishDecision checkWish(BallSet set, UUID wisher) {
+        CooldownData data = access.get();
+        if (set == null || data == null) {
+            return WishDecision.untimed();
+        }
+        try {
+            String key = data.key(set, wisher, identity(), profiles);
+            long remaining = data.remainingActive(set, wisher, identity(), profiles,
+                    wallClock.getAsLong());
+            if (remaining > 0L) {
+                return WishDecision.blocked(remaining);
+            }
+            return WishDecision.ready(new WishTicket(set, key));
+        } catch (IllegalStateException notReady) {
+            return WishDecision.untimed();
+        }
+    }
+
+    /**
+     * Spends a granted wish's ticket: starts the timer now and writes the
+     * store out at once, so a crash cannot refund a wish that was granted.
+     * A null ticket (a wish this mod does not time) and an already-running
+     * timer are no-ops, which is what keeps a rejected or duplicate grant
+     * from spending anything.
+     *
+     * @param ticket the pending spend, or null for an untimed wish
+     */
+    public void commitWish(WishTicket ticket) {
+        if (ticket == null) {
+            return;
+        }
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        data.begin(ticket.key(), wallClock.getAsLong(),
+                data.duration(ticket.set(), ticket.set().durationMillis()));
+        access.flush();
     }
 
     /** Server tick: bank playtime, then flush a dirty store now and then. */

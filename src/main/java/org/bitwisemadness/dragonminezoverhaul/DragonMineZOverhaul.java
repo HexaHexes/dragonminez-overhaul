@@ -12,6 +12,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishOwner;
 import org.bitwisemadness.dragonminezoverhaul.init.SpeedAttributes;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
@@ -67,11 +68,16 @@ public final class DragonMineZOverhaul {
         // Dragon ball wish cooldowns (charter issue #36): the store seam is
         // the only thing that touches SavedData, so a disabled config never
         // creates the file.
-        DbCooldowns dbCooldowns = new DbCooldowns(new OverworldCooldownData());
+        DbCooldowns dbCooldowns = DbCooldowns.install(new OverworldCooldownData());
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onServerStopping);
+        // Wish ownership (charter issue #36 step 2): tags summoned dragons
+        // so the wish guard consults the summoning account's timer.
+        WishOwner wishOwner = new WishOwner();
+        MinecraftForge.EVENT_BUS.addListener(wishOwner::onEntityJoinLevel);
+        MinecraftForge.EVENT_BUS.addListener(wishOwner::onEntityInteract);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {

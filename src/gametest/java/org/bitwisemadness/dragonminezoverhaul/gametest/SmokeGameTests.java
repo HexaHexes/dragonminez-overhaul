@@ -67,7 +67,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownData;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishDecision;
 
 /**
  * Smoke test (forge variant): proves the mod loads and the GameTest harness
@@ -665,6 +667,83 @@ public final class SmokeGameTests {
             }
         } catch (IOException unreadable) {
             throw new IllegalStateException("the store must be readable back", unreadable);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Wish guard and ticket lifecycle (charter issue #36 step 2), driven
+     * through the production service on the overworld store: a committed
+     * wish starts a timer, a duplicate commit never restarts a live one,
+     * expiry frees the account while another account's timer still runs,
+     * and a fresh ticket's commit blocks again.
+     */
+    @GameTest(template = "empty")
+    public static void cooldown_wish_guard_blocks_expires_and_commits(GameTestHelper helper) {
+        OverworldCooldownData access = new OverworldCooldownData();
+        DbCooldowns service = new DbCooldowns(access);
+        CooldownData data = access.get();
+        if (data == null) {
+            throw new IllegalStateException("the enabled feature must resolve a store");
+        }
+
+        // Two accounts so the short-lapser and the long timer never race.
+        UUID longTimer = UUID.randomUUID();
+        UUID shortTimer = UUID.randomUUID();
+        String longKey = data.accountKey(BallSet.NAMEK, longTimer);
+
+        data.setDuration(BallSet.NAMEK, 60_000L);
+        WishDecision ready = service.checkWish(BallSet.NAMEK, longTimer);
+        if (!ready.ready() || ready.ticket() == null) {
+            throw new IllegalStateException("a fresh account must be ready to wish");
+        }
+        long beforeCommit = System.currentTimeMillis();
+        service.commitWish(ready.ticket());
+        if (data.remaining(longKey, beforeCommit) <= 0L) {
+            throw new IllegalStateException("a committed wish must start its timer");
+        }
+
+        // A duplicate commit never restarts a live timer: the deadline stays
+        // exactly where the first commit left it, so a rejected or repeated
+        // grant spends nothing.
+        long afterFirst = data.remaining(longKey, beforeCommit);
+        service.commitWish(ready.ticket());
+        if (data.remaining(longKey, beforeCommit) != afterFirst) {
+            throw new IllegalStateException("a duplicate commit must not restart"
+                    + " the timer, got " + data.remaining(longKey, beforeCommit)
+                    + " after " + afterFirst);
+        }
+
+        // A one-millisecond timer lapses while the long one runs, so expiry
+        // is provably per-account.
+        data.setDuration(BallSet.NAMEK, 1L);
+        WishDecision lapsing = service.checkWish(BallSet.NAMEK, shortTimer);
+        service.commitWish(lapsing.ticket());
+        try {
+            Thread.sleep(10L);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted while the timer lapsed",
+                    interrupted);
+        }
+        WishDecision expired = service.checkWish(BallSet.NAMEK, shortTimer);
+        if (!expired.ready() || expired.ticket() == null) {
+            throw new IllegalStateException("an expired timer must free the wish, got "
+                    + expired.state() + " with " + expired.remainingMillis() + " left");
+        }
+        if (!service.checkWish(BallSet.NAMEK, longTimer).blocked()) {
+            throw new IllegalStateException("another account's live timer must"
+                    + " not be touched by this expiry");
+        }
+
+        // The fresh ticket commits the configured timer again.
+        data.setDuration(BallSet.NAMEK, 60_000L);
+        service.commitWish(expired.ticket());
+        WishDecision fresh = service.checkWish(BallSet.NAMEK, shortTimer);
+        if (!fresh.blocked() || fresh.remainingMillis() < 55_000L) {
+            throw new IllegalStateException("a fresh commit must start the timer"
+                    + " again, got " + fresh.state() + " with "
+                    + fresh.remainingMillis() + " left");
         }
         helper.succeed();
     }
