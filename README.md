@@ -12,6 +12,10 @@ them where our other addons need a foundation.
   attack/swim/flight speed, dash and skill cooldowns, ki cast speed),
   **decimal precision** for resources and stats, and **strike attacks
   dealing melee damage** with STR as the sole physical-damage stat.
+  Form-key fate (issue #27, owner-ruled): movement speed scales only
+  from `speedMultiplier` (the `SPEED` form key, DMZ's speed system) and
+  the raw SKP stat the ramp reads - `skpMultiplier` (the `SKP` form key)
+  is **not** a speed knob and is ignored for speed tuning.
 - **The kept Overhaul systems** - triaged feature by feature from the
   original (movement and Dynamic Growth first, then class/race identities,
   strike clashes, technique tiers, fusion, prestige and the rest; the
