@@ -10,6 +10,8 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
 import org.bitwisemadness.dragonminezoverhaul.init.SpeedAttributes;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
@@ -62,6 +64,14 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerRespawn);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerClone);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerLoggedIn);
+        // Dragon ball wish cooldowns (charter issue #36): the store seam is
+        // the only thing that touches SavedData, so a disabled config never
+        // creates the file.
+        DbCooldowns dbCooldowns = new DbCooldowns(new OverworldCooldownData());
+        MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onServerStopping);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {

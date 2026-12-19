@@ -33,6 +33,12 @@ sourceSets {
         compileClasspath += sourceSets.main.output + configurations.compileClasspath
         runtimeClasspath += output + sourceSets.main.output + configurations.runtimeClasspath
     }
+    // The JUnit suite pins NBT/SavedData behaviour (charter issue #36 step 1),
+    // so it needs Minecraft on the classpath exactly like the GameTest set.
+    test {
+        compileClasspath += configurations.compileClasspath
+        runtimeClasspath += configurations.runtimeClasspath
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -162,7 +168,7 @@ test {
 // signal. Keep expectedTests in sync with the @GameTest methods in the forge
 // variant of SmokeGameTests.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 12
+    def expectedTests = 13
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the

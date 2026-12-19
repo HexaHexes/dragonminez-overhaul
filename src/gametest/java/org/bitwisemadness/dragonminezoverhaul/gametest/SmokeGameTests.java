@@ -58,6 +58,16 @@ import com.dragonminez.common.events.DMZEvent;
 import com.dragonminez.common.stats.techniques.KiAttackData;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedLimitState;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.LevelResource;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownData;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
 
 /**
  * Smoke test (forge variant): proves the mod loads and the GameTest harness
@@ -607,6 +617,54 @@ public final class SmokeGameTests {
         if (player.getFoodData().getExhaustionLevel() != 0.0F) {
             throw new IllegalStateException("sprint exhaustion must be suppressed,"
                     + " got " + player.getFoodData().getExhaustionLevel());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Wish cooldown persistence (charter issue #36 step 1): the production
+     * seam resolves the store through the overworld's SavedData, resolves
+     * it once, and a timer started on it is still there after the payload
+     * has been written out and read back the way a server restart would.
+     */
+    @GameTest(template = "empty")
+    public static void cooldown_store_round_trips(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        OverworldCooldownData access = new OverworldCooldownData();
+        CooldownData data = access.get();
+        if (data == null) {
+            throw new IllegalStateException("the enabled feature must resolve a store");
+        }
+        if (data != access.get()) {
+            throw new IllegalStateException("the store must be resolved once and reused");
+        }
+
+        // A key unique to this run: the assertion never depends on whatever
+        // an earlier run left in the gametest world.
+        UUID player = UUID.randomUUID();
+        String key = data.accountKey(BallSet.EARTH, player);
+        data.begin(key, 1_000L, 60_000L);
+        data.setDuration(BallSet.SUPER, 90_000L);
+        access.flush();
+
+        Path file = level.getServer().getWorldPath(LevelResource.ROOT)
+                .resolve("data").resolve(CooldownData.STORAGE_NAME + ".dat");
+        if (!file.toFile().isFile()) {
+            throw new IllegalStateException("expected the store on disk at " + file);
+        }
+        try {
+            CompoundTag outer = NbtIo.readCompressed(file.toFile());
+            CooldownData reloaded = CooldownData.load(outer.getCompound("data"));
+            if (reloaded.remaining(key, 1_000L) != 60_000L) {
+                throw new IllegalStateException("the deadline must survive the file,"
+                        + " got " + reloaded.remaining(key, 1_000L));
+            }
+            if (reloaded.duration(BallSet.SUPER, 1L) != 90_000L) {
+                throw new IllegalStateException("the pinned duration must survive the"
+                        + " file, got " + reloaded.duration(BallSet.SUPER, 1L));
+            }
+        } catch (IOException unreadable) {
+            throw new IllegalStateException("the store must be readable back", unreadable);
         }
         helper.succeed();
     }

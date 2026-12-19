@@ -57,6 +57,16 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.BooleanValue SPEED_FLUID_RUN;
     private static final ForgeConfigSpec.DoubleValue SPEED_FLUID_RUN_THRESHOLD;
 
+    // Dragon ball wish cooldown timers (charter issue #36 step 1). The hour
+    // defaults are the source mod's shipped values; the scope knob is stored as
+    // its name so this package stays free of feature-package imports.
+    private static final ForgeConfigSpec.BooleanValue DB_COOLDOWNS_ENABLED;
+    private static final ForgeConfigSpec.IntValue DB_EARTH_COOLDOWN_HOURS;
+    private static final ForgeConfigSpec.IntValue DB_NAMEK_COOLDOWN_HOURS;
+    private static final ForgeConfigSpec.IntValue DB_SUPER_COOLDOWN_HOURS;
+    private static final ForgeConfigSpec.BooleanValue DB_SHOW_COOLDOWN_MESSAGE;
+    private static final ForgeConfigSpec.ConfigValue<String> DB_PERSONAL_COOLDOWN_SCOPE;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Resource storage precision").push("resources");
@@ -168,6 +178,37 @@ public final class OverhaulConfig {
                 .comment("Total speed percent (100 = base) needed to skim: 500 = a",
                         "5x speed build starts running on fluids.")
                 .defineInRange("fluidRunThresholdPercent", 500.0D, 100.0D, 100000.0D);
+        builder.pop();
+
+        builder.comment("Dragon ball wish cooldown timers (charter issue #36).",
+                "Timers run per ball set; a completed wish starts one and the",
+                "rest of the set's balls stay on cooldown until it lapses.")
+                .push("dbCooldowns");
+        DB_COOLDOWNS_ENABLED = builder
+                .comment("Master switch: false keeps DragonMineZ's stock wish flow",
+                        "and writes no timer data at all.")
+                .define("enabled", true);
+        DB_EARTH_COOLDOWN_HOURS = builder
+                .comment("Earth set cooldown in hours (0..87600 = 0..3650 days).")
+                .defineInRange("earthCooldownHours", 24, 0, 87600);
+        DB_NAMEK_COOLDOWN_HOURS = builder
+                .comment("Namek set cooldown in hours (0..87600 = 0..3650 days).")
+                .defineInRange("namekCooldownHours", 48, 0, 87600);
+        DB_SUPER_COOLDOWN_HOURS = builder
+                .comment("Super set cooldown in hours (0..87600 = 0..3650 days).")
+                .defineInRange("superCooldownHours", 72, 0, 87600);
+        DB_SHOW_COOLDOWN_MESSAGE = builder
+                .comment("Tell the player how long is left when a wish is blocked.")
+                .define("showCooldownMessage", true);
+        DB_PERSONAL_COOLDOWN_SCOPE = builder
+                .comment("Which account a personal timer belongs to: AUTO, ACCOUNT",
+                        "or CHARACTER. The pack ships neither character-profile",
+                        "provider, so every value resolves to the account path",
+                        "today (charter issue #36 section 4).")
+                .define("personalCooldownScope", "AUTO",
+                        value -> value instanceof String name
+                                && ("AUTO".equals(name) || "ACCOUNT".equals(name)
+                                        || "CHARACTER".equals(name)));
         builder.pop();
 
         SPEC = builder.build();
@@ -321,6 +362,51 @@ public final class OverhaulConfig {
     /** @return whether sprinting drains no hunger exhaustion */
     public static boolean speedSprintExhaustionSuppression() {
         return !SPEC.isLoaded() || SPEED_SPRINT_EXHAUSTION_SUPPRESSION.get();
+    }
+
+    /**
+     * @return whether the dragon ball wish timers run at all (charter issue
+     *     #36); false keeps DragonMineZ's stock wish flow
+     */
+    public static boolean dbCooldownsEnabled() {
+        return !SPEC.isLoaded() || DB_COOLDOWNS_ENABLED.get();
+    }
+
+    /**
+     * @return the Earth set cooldown in hours, 0..87600 (0..3650 days)
+     */
+    public static int earthCooldownHours() {
+        return SPEC.isLoaded() ? DB_EARTH_COOLDOWN_HOURS.get() : 24;
+    }
+
+    /**
+     * @return the Namek set cooldown in hours, 0..87600 (0..3650 days)
+     */
+    public static int namekCooldownHours() {
+        return SPEC.isLoaded() ? DB_NAMEK_COOLDOWN_HOURS.get() : 48;
+    }
+
+    /**
+     * @return the Super set cooldown in hours, 0..87600 (0..3650 days)
+     */
+    public static int superCooldownHours() {
+        return SPEC.isLoaded() ? DB_SUPER_COOLDOWN_HOURS.get() : 72;
+    }
+
+    /** @return whether a blocked wish tells the player the time left */
+    public static boolean showCooldownMessage() {
+        return !SPEC.isLoaded() || DB_SHOW_COOLDOWN_MESSAGE.get();
+    }
+
+    /**
+     * The {@code personalCooldownScope} knob as written: one of
+     * {@code AUTO}, {@code ACCOUNT} or {@code CHARACTER}. Kept a String so
+     * this package does not depend on the feature package that owns the enum.
+     *
+     * @return the configured identity name
+     */
+    public static String personalCooldownScope() {
+        return SPEC.isLoaded() ? DB_PERSONAL_COOLDOWN_SCOPE.get() : "AUTO";
     }
 }
 //?}
