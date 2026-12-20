@@ -171,11 +171,11 @@ class WishGuardTest {
     }
 
     @Test
-    void anUnreadyCharacterWishIsUntimedAndSpendsNothing() {
+    void anUnreadyCharacterWishPendsAndSpendsNothing() {
         FakeAccess access = new FakeAccess(CooldownData.fresh());
-        // A provider-backed source models AUTO as "character wanted": it
-        // answers with no suffix on the account path, and null when it
-        // wants a character and finds none ready.
+        // A provider-backed source models AUTO as "character wanted": no
+        // suffix on the account path, null when no character is ready. The
+        // absorbed mod's semantics: refused with the pending message.
         ProfileSource unreadyCharacter = (identity, player) ->
                 identity == Identity.ACCOUNT ? "" : null;
         DbCooldowns service = new DbCooldowns(access, new PlaytimeClocks(() -> 0L),
@@ -183,26 +183,47 @@ class WishGuardTest {
 
         WishDecision decision = service.checkWish(BallSet.EARTH, PLAYER);
 
-        assertFalse(decision.blocked(), "an unready profile must not hard-block a wish");
-        assertTrue(decision.ticket() == null, "an unready profile hands out no spend");
+        assertTrue(decision.pending(), "an unready character pends the wish");
+        assertTrue(decision.ticket() == null, "a pending wish hands out no spend");
         service.commitWish(decision.ticket());
-        assertFalse(access.data.isDirty(), "an unready profile starts no timer");
+        assertFalse(access.data.isDirty(), "a pending wish starts no timer");
+        assertEquals(0, access.flushes, "and never writes");
     }
 
     @Test
     void aReadyCharacterKeyJoinsTheProfileSuffix() {
         CooldownData data = CooldownData.fresh();
         ProfileSource slot = (identity, player) ->
-                identity == Identity.ACCOUNT ? "" : "-c1";
+                identity == Identity.ACCOUNT ? "" : "@dmzcharacterslots@c1";
         DbCooldowns service = new DbCooldowns(new FakeAccess(data),
                 new PlaytimeClocks(() -> 0L), () -> 1_000L, slot);
 
         WishDecision decision = service.checkWish(BallSet.EARTH, PLAYER);
 
         assertTrue(decision.ready(), "a resolvable profile is ready");
-        assertEquals(data.accountKey(BallSet.EARTH, PLAYER) + "-c1",
+        assertEquals(data.accountKey(BallSet.EARTH, PLAYER) + "@dmzcharacterslots@c1",
                 decision.ticket().key(),
                 "the character ticket names its own slot");
+    }
+
+    @Test
+    void aPinnedIdentityChecksTheTaggedCharactersTimer() {
+        CooldownData data = CooldownData.fresh();
+        DbCooldowns service = service(data);
+        String characterSuffix = "@dmzcharacterslots@c1";
+        String characterKey = data.accountKey(BallSet.NAMEK, PLAYER) + characterSuffix;
+        data.begin(characterKey, 1_000L, 60_000L);
+        data.setDirty(false);
+
+        // The tag pins the suffix: the verdict reads that character's key
+        // even though the configured source would answer something else.
+        WishDecision pinned = service.checkWish(BallSet.NAMEK, PLAYER, characterSuffix);
+        WishDecision unpinned = service.checkWish(BallSet.NAMEK, PLAYER);
+
+        assertTrue(pinned.blocked(), "the tagged character's live timer blocks");
+        assertEquals(60_000L, pinned.remainingMillis(), "on that character's clock");
+        assertTrue(unpinned.ready(), "the configured source does not see the tagged key");
+        assertFalse(data.isDirty(), "deciding writes nothing");
     }
 }
 //?}

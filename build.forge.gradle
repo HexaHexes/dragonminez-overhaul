@@ -142,6 +142,9 @@ dependencies {
     // the mod this addon extends (its mods.toml makes geckolib mandatory, so
     // that rides the compile classpath too for class-hierarchy resolution).
     modCompileOnly "maven.modrinth:dragonminez:${dragonMineZVersionId}"
+    // The character-slots provider (issue #53): compile against the public
+    // CharacterSlotApi only; the pack pins 1.0.0 on all three targets.
+    modCompileOnly 'maven.modrinth:dragonminezcharactersplus:1.0.0'
     modCompileOnly "maven.modrinth:geckolib:${geckoLibVersionId}"
 
     // DMZ Sparking - compile against its compat gate (the OverhaulGate
@@ -155,6 +158,9 @@ dependencies {
     // listed). modRuntimeOnly lands them on the run classpath, where FML
     // discovers them as mods.
     modRuntimeOnly "maven.modrinth:dragonminez:${dragonMineZVersionId}"
+    // The provider joins the GameTest runtime graph so the identity verdicts
+    // are exercised live (issue #53): a player-less run answers pending.
+    modRuntimeOnly 'maven.modrinth:dragonminezcharactersplus:1.0.0'
     modRuntimeOnly "maven.modrinth:geckolib:${geckoLibVersionId}"
     modRuntimeOnly "maven.modrinth:curios:${curiosVersionId}"
     modRuntimeOnly "maven.modrinth:terrablender:${terrablenderVersionId}"
@@ -168,7 +174,7 @@ test {
 // signal. Keep expectedTests in sync with the @GameTest methods in the forge
 // variant of SmokeGameTests.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 14
+    def expectedTests = 15
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the

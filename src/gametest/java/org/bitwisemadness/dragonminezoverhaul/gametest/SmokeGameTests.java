@@ -69,6 +69,7 @@ import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownData;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.ProfileSource;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishDecision;
 
 /**
@@ -681,7 +682,9 @@ public final class SmokeGameTests {
     @GameTest(template = "empty")
     public static void cooldown_wish_guard_blocks_expires_and_commits(GameTestHelper helper) {
         OverworldCooldownData access = new OverworldCooldownData();
-        DbCooldowns service = new DbCooldowns(access);
+        // The account path is pinned here: this test's random players have
+        // no character slot, and the production source would pend them.
+        DbCooldowns service = new DbCooldowns(access, ProfileSource.ACCOUNT);
         CooldownData data = access.get();
         if (data == null) {
             throw new IllegalStateException("the enabled feature must resolve a store");
@@ -744,6 +747,31 @@ public final class SmokeGameTests {
             throw new IllegalStateException("a fresh commit must start the timer"
                     + " again, got " + fresh.state() + " with "
                     + fresh.remainingMillis() + " left");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Character identity, live (charter issue #36 step 7, issue #53): with
+     * DMZ Characters Plus on the runtime, the production source resolves
+     * through it, and a player-less run - nobody has a character slot -
+     * pends the wish without spending anything, exactly the absorbed
+     * mod's mid-switch and pre-first-character semantics.
+     */
+    @GameTest(template = "empty")
+    public static void cooldown_wish_identity_pends_without_a_character(GameTestHelper helper) {
+        OverworldCooldownData access = new OverworldCooldownData();
+        // The production wiring: the character-aware source.
+        DbCooldowns service = new DbCooldowns(access);
+
+        WishDecision decision = service.checkWish(BallSet.EARTH, UUID.randomUUID());
+
+        if (!decision.pending()) {
+            throw new IllegalStateException("an identity with no character must pend,"
+                    + " got " + decision.state());
+        }
+        if (decision.ticket() != null) {
+            throw new IllegalStateException("a pending wish must hand out no spend");
         }
         helper.succeed();
     }
