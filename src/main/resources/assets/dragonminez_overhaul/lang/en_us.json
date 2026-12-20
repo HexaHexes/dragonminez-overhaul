@@ -8,6 +8,7 @@
     "gui.dragonminez.character_stats.speed.tooltip2":  "SPD raises movement, swim and attack speed; sprinting ramps it up, while weight and your speed limit hold it back.",
     "attribute.dragonminez.strike_power":  "SPD",
     "gui.dragonminez_overhaul.speed_limit":  "Speed Limit",
+    "message.dragonminez_overhaul.dbcooldowns.pending":  "The dragon does not answer yet - your character is still settling. Try again in a moment.",
     "message.dragonminez_overhaul.dbcooldowns.blocked.earth":  "Shenron is available again in %s.",
     "message.dragonminez_overhaul.dbcooldowns.blocked.namek":  "Porunga is available again in %s.",
     "message.dragonminez_overhaul.dbcooldowns.blocked.super":  "The super dragon is available again in %s.",

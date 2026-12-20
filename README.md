@@ -27,7 +27,9 @@ them where our other addons need a foundation.
   runs (Earth 24h, Namek 48h, Super 72h by default, each with its own
   knob). While it runs, the dragon refuses the wish and an assembled altar
   refuses to summon, both telling you how long is left. Timers run on
-  wall-clock or playtime, per account or shared server-wide.
+  wall-clock or playtime, per account or shared server-wide - and with
+  DMZ Characters Plus installed, the `personalCooldownScope` knob keys
+  each character slot to its own timer or keeps one timer across them.
 
 `dragonminez-cultivation` (realms, meditation, alchemy) builds on this mod's
 stat surface - that dependency points one way, and this mod never needs

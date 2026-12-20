@@ -1,7 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin.dbcooldowns;
 
-import java.util.UUID;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import com.dragonminez.common.dragonball.DragonDefinition;
@@ -13,6 +13,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkEvent;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CharacterIdentity;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownKeys;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownText;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishDecision;
@@ -129,16 +131,29 @@ public abstract class GrantWishGuardMixin {
             return;
         }
 
-        UUID wisher = WishOwner.claimedUuid(dragon);
-        if (wisher == null) {
-            wisher = sender.getUUID();
-        }
+        // The tagged identity anchors the timer - the summoning character's
+        // cooldown governs the dragon even after a switch; an unclaimed
+        // dragon falls back to the sender's configured identity.
         DragonDefinition definition = dragon.getDragonDefinition();
         BallSet set = definition == null
                 ? null : BallSet.fromSet(definition.getBallSetId());
-        WishDecision decision = set == null
-                ? WishDecision.untimed() : service.checkWish(set, wisher);
-        if (decision.blocked()) {
+        if (set == null) {
+            original.run();
+            return;
+        }
+        String claimed = WishOwner.claimedIdentity(dragon);
+        WishDecision decision;
+        if (claimed == null) {
+            decision = service.checkWish(set, sender.getUUID());
+        } else {
+            Optional<CharacterIdentity.UuidSuffix> pinned = CharacterIdentity.parse(claimed);
+            if (pinned.isEmpty()) {
+                original.run();
+                return;
+            }
+            decision = service.checkWish(set, pinned.get().uuid(), pinned.get().suffix());
+        }
+        if (decision.pending() || decision.blocked()) {
             this.overhaul$reject(sender, set, decision);
             return;
         }
@@ -156,8 +171,12 @@ public abstract class GrantWishGuardMixin {
         if (!OverhaulConfig.showCooldownMessage()) {
             return;
         }
+        if (decision.pending()) {
+            sender.sendSystemMessage(Component.translatable(CooldownKeys.PENDING));
+            return;
+        }
         sender.sendSystemMessage(Component.translatable(
-                "message.dragonminez_overhaul.dbcooldowns.blocked." + set.key,
+                CooldownKeys.blocked(set),
                 CooldownText.format(decision.remainingMillis())));
     }
 }

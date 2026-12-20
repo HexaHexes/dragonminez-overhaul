@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownKeys;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownText;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishDecision;
@@ -71,13 +72,17 @@ public abstract class DragonBallUseGuardMixin {
             return;
         }
         WishDecision decision = service.checkWish(set, player.getUUID());
-        if (!decision.blocked()) {
+        if (!decision.pending() && !decision.blocked()) {
             return;
         }
         if (OverhaulConfig.showCooldownMessage()) {
-            player.sendSystemMessage(Component.translatable(
-                    "message.dragonminez_overhaul.dbcooldowns.blocked." + set.key,
-                    CooldownText.format(decision.remainingMillis())));
+            if (decision.pending()) {
+                player.sendSystemMessage(Component.translatable(CooldownKeys.PENDING));
+            } else {
+                player.sendSystemMessage(Component.translatable(
+                        CooldownKeys.blocked(set),
+                        CooldownText.format(decision.remainingMillis())));
+            }
         }
         cir.setReturnValue(InteractionResult.FAIL);
     }

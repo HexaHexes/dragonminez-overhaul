@@ -14,10 +14,12 @@ package org.bitwisemadness.dragonminezoverhaul.dbcooldowns;
  */
 public record WishDecision(State state, long remainingMillis, WishTicket ticket) {
 
-    /** The three verdicts a wish can receive. */
+    /** The four verdicts a wish can receive. */
     public enum State {
-        /** The wish is not timed by this mod: feature off, set unknown, or no profile. */
+        /** The wish is not timed by this mod: feature off, set unknown. */
         UNTIMED,
+        /** The identity wanted a character and none is ready; the wish is refused. */
+        PENDING,
         /** The wish runs into a live cooldown. */
         BLOCKED,
         /** The wish may proceed; its ticket commits the cooldown on success. */
@@ -31,6 +33,17 @@ public record WishDecision(State state, long remainingMillis, WishTicket ticket)
      */
     public static WishDecision untimed() {
         return new WishDecision(State.UNTIMED, 0L, null);
+    }
+
+    /**
+     * Builds the pending verdict - the identity wanted a character and the
+     * provider has none ready. Nothing is spent, and the wish is refused
+     * with the pending message rather than a time.
+     *
+     * @return a verdict that refuses the wish without naming a time
+     */
+    public static WishDecision pendingVerdict() {
+        return new WishDecision(State.PENDING, 0L, null);
     }
 
     /**
@@ -58,6 +71,13 @@ public record WishDecision(State state, long remainingMillis, WishTicket ticket)
      */
     public boolean blocked() {
         return state == State.BLOCKED;
+    }
+
+    /**
+     * @return true when the identity wanted a character and none is ready
+     */
+    public boolean pending() {
+        return state == State.PENDING;
     }
 
     /**

@@ -39,8 +39,20 @@ public final class DbCooldowns {
      * @param access the store seam; see {@link OverworldCooldownData}
      */
     public DbCooldowns(CooldownDataAccess access) {
+        this(access, CharacterIdentity.SOURCE);
+    }
+
+    /**
+     * Overload for callers that pin the identity source - the gametest
+     * harness pins the account path so its random players resolve keys
+     * instead of pending on a character they will never have.
+     *
+     * @param access the store seam; see {@link OverworldCooldownData}
+     * @param profiles the identity source every key consults
+     */
+    public DbCooldowns(CooldownDataAccess access, ProfileSource profiles) {
         this(access, new PlaytimeClocks(System::nanoTime), System::currentTimeMillis,
-                ProfileSource.ACCOUNT);
+                profiles);
     }
 
     /**
@@ -107,9 +119,9 @@ public final class DbCooldowns {
     }
 
     /**
-     * Decides one wish: blocked with the time left, ready to spend the
-     * carried ticket, or untimed when this mod does not time the wish
-     * (feature off, set unknown, character profile not ready).
+     * Decides one wish: blocked with the time left, pending on a character
+     * that is not ready, ready to spend the carried ticket, or untimed when
+     * this mod does not time the wish (feature off, set unknown).
      *
      * <p>The decision writes nothing - the ticket is a plan, not a spend -
      * so a caller that never commits it leaves no trace.</p>
@@ -119,20 +131,37 @@ public final class DbCooldowns {
      * @return the verdict
      */
     public WishDecision checkWish(BallSet set, UUID wisher) {
+        return checkWish(set, wisher, null);
+    }
+
+    /**
+     * Decides one wish for a pinned identity - the ownership tag's answer,
+     * so the dragon's summoning character is the timer consulted even after
+     * a switch. A null suffix consults the configured source normally.
+     *
+     * @param set the ball set the wish targets, may be unknown
+     * @param wisher the account the cooldown belongs to
+     * @param pinnedSuffix a character suffix to key under instead of the
+     *     configured source's current answer, or null to resolve normally
+     * @return the verdict
+     */
+    public WishDecision checkWish(BallSet set, UUID wisher, String pinnedSuffix) {
         CooldownData data = access.get();
         if (set == null || data == null) {
             return WishDecision.untimed();
         }
+        ProfileSource source = pinnedSuffix == null
+                ? this.profiles : (identity, player) -> pinnedSuffix;
         try {
-            String key = data.key(set, wisher, identity(), profiles);
-            long remaining = data.remainingActive(set, wisher, identity(), profiles,
+            String key = data.key(set, wisher, identity(), source);
+            long remaining = data.remainingActive(set, wisher, identity(), source,
                     wallClock.getAsLong());
             if (remaining > 0L) {
                 return WishDecision.blocked(remaining);
             }
             return WishDecision.ready(new WishTicket(set, key));
         } catch (IllegalStateException notReady) {
-            return WishDecision.untimed();
+            return WishDecision.pendingVerdict();
         }
     }
 
