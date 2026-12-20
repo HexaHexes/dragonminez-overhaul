@@ -44,6 +44,9 @@ public final class OverhaulNetwork {
         CHANNEL.registerMessage(packetId++, SyncSpeedLimitS2C.class,
                 SyncSpeedLimitS2C::encode, SyncSpeedLimitS2C::decode,
                 SyncSpeedLimitS2C::handle);
+        CHANNEL.registerMessage(packetId++, MarkerPacketS2C.class,
+                MarkerPacketS2C::encode, MarkerPacketS2C::decode,
+                MarkerPacketS2C::handle);
     }
 }
 //?}

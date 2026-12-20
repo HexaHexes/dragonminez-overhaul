@@ -67,6 +67,16 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.BooleanValue DB_SHOW_COOLDOWN_MESSAGE;
     private static final ForgeConfigSpec.ConfigValue<String> DB_PERSONAL_COOLDOWN_SCOPE;
 
+    // Quest marker surface (charter issue #28 step 1, issue #29): the
+    // server locator's cadence, budget and cache knobs. Defaults carry the
+    // absorbed mod's compile-time constants.
+    private static final ForgeConfigSpec.BooleanValue MARKERS_ENABLED;
+    private static final ForgeConfigSpec.BooleanValue MARKERS_SHOW_NON_LOCATION;
+    private static final ForgeConfigSpec.IntValue MARKERS_SEARCH_BUDGET_TICKS;
+    private static final ForgeConfigSpec.IntValue MARKERS_CACHE_TTL_MS;
+    private static final ForgeConfigSpec.IntValue MARKERS_REFRESH_INTERVAL_TICKS;
+    private static final ForgeConfigSpec.DoubleValue MARKERS_ARRIVAL_RADIUS;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Resource storage precision").push("resources");
@@ -209,6 +219,40 @@ public final class OverhaulConfig {
                         value -> value instanceof String name
                                 && ("AUTO".equals(name) || "ACCOUNT".equals(name)
                                         || "CHARACTER".equals(name)));
+        builder.pop();
+
+        builder.comment("Quest markers (charter issue #28, step 1).",
+                "The server locates the tracked quest's next objective and",
+                "syncs it to the client; disabled sends nothing at all.")
+                .push("markers");
+        MARKERS_ENABLED = builder
+                .comment("Master switch: false sends no marker packets and runs",
+                        "no searches.")
+                .define("enabled", true);
+        MARKERS_SHOW_NON_LOCATION = builder
+                .comment("Objectives without a location (kill counts, deliveries)",
+                        "normally get no marker; true points at the objective's",
+                        "best-known anchor anyway.")
+                .define("showNonLocationObjectives", false);
+        MARKERS_SEARCH_BUDGET_TICKS = builder
+                .comment("Server-thread ticks one player's search may spend per",
+                        "refresh; heavier work defers to the next cycle. New knob,",
+                        "no source-mod counterpart - the absorbed mod bounded",
+                        "searches by offloading them instead.")
+                .defineInRange("searchBudgetTicks", 5, 1, 100);
+        MARKERS_CACHE_TTL_MS = builder
+                .comment("How long a located target stays cached before a",
+                        "re-search; the absorbed mod re-searched empty results",
+                        "every 60 seconds.")
+                .defineInRange("cacheTtlMs", 60_000, 1_000, 3_600_000);
+        MARKERS_REFRESH_INTERVAL_TICKS = builder
+                .comment("How often the tracked quest is re-evaluated; the absorbed",
+                        "mod evaluated every 40 ticks.")
+                .defineInRange("refreshIntervalTicks", 40, 1, 1_200);
+        MARKERS_ARRIVAL_RADIUS = builder
+                .comment("Distance in blocks at which a marker reads as arrived;",
+                        "the absorbed mod's HUD showed \"here\" inside 6 blocks.")
+                .defineInRange("arrivalRadiusM", 6.0D, 0.0D, 1_000.0D);
         builder.pop();
 
         SPEC = builder.build();
@@ -407,6 +451,36 @@ public final class OverhaulConfig {
      */
     public static String personalCooldownScope() {
         return SPEC.isLoaded() ? DB_PERSONAL_COOLDOWN_SCOPE.get() : "AUTO";
+    }
+
+    /** Master switch for the quest marker sync; false sends nothing. */
+    public static boolean markersEnabled() {
+        return !SPEC.isLoaded() || MARKERS_ENABLED.get();
+    }
+
+    /** Whether location-less objectives point at their best-known anchor. */
+    public static boolean markersShowNonLocationObjectives() {
+        return SPEC.isLoaded() && MARKERS_SHOW_NON_LOCATION.get();
+    }
+
+    /** Server-thread ticks one player's search may spend per refresh. */
+    public static int markersSearchBudgetTicks() {
+        return SPEC.isLoaded() ? MARKERS_SEARCH_BUDGET_TICKS.get() : 5;
+    }
+
+    /** How long a located target stays cached before a re-search. */
+    public static int markersCacheTtlMs() {
+        return SPEC.isLoaded() ? MARKERS_CACHE_TTL_MS.get() : 60_000;
+    }
+
+    /** How often the tracked quest is re-evaluated, in server ticks. */
+    public static int markersRefreshIntervalTicks() {
+        return SPEC.isLoaded() ? MARKERS_REFRESH_INTERVAL_TICKS.get() : 40;
+    }
+
+    /** Distance in blocks at which a marker reads as arrived. */
+    public static double markersArrivalRadiusM() {
+        return SPEC.isLoaded() ? MARKERS_ARRIVAL_RADIUS.get() : 6.0D;
     }
 }
 //?}
