@@ -24,15 +24,14 @@ stonecutter {
         // One node per loader x Minecraft version; the node name is
         // "<mc>-<loader>" and the version used by version predicates is the
         // Minecraft version alone. Each node builds through its own
-        // loader-native script (the split-buildscript shape): ModDevGradle for
-        // NeoForge, ModDevGradle LegacyForge for forge <= 1.20.1, Loom for
-        // Fabric. New targets: add a versions/<node>/gradle.properties, a
-        // node line here, and (for a new loader) a build.<loader>.gradle.
-        version("1.21.1-neoforge", "1.21.1").buildscript = "build.neoforge.gradle"
+        // loader-native script (the split-buildscript shape): ModDevGradle
+        // LegacyForge for forge <= 1.20.1. This tree carries a single node -
+        // DragonMineZ ships Forge 1.20.1 only, so the fabric/neoforge nodes
+        // were removed (issue #54). New targets: add a
+        // versions/<node>/gradle.properties, a node line here, and (for a new
+        // loader) a build.<loader>.gradle.
         version("1.20.1-forge", "1.20.1").buildscript = "build.forge.gradle"
-        version("1.21.1-fabric", "1.21.1").buildscript = "build.fabric.gradle"
-        version("1.20.1-fabric", "1.20.1").buildscript = "build.fabric.gradle"
-        vcsVersion = "1.21.1-neoforge"
+        vcsVersion = "1.20.1-forge"
     }
 }
 
