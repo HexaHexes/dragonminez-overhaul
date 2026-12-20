@@ -7,7 +7,7 @@ repo's own and is edited freely; keep it aligned with the org rules rather than
 restating them.
 
 **Repo:** `HexaHexes/dragonminez-overhaul` - **Mod ID:** `dragonminez_overhaul` - **Branch:** `main` (the one-tree rule)
-**Platform:** four-node Stonecutter tree - `1.20.1-forge` (the pack line, Forge 47.4.18), `1.20.1-fabric`, `1.21.1-neoforge` (21.1.259), `1.21.1-fabric` - **Jar:** `build/libs/dragonminez_overhaul-<loader_id>-<minecraft_version>-<version>.jar`
+**Platform:** single-node Stonecutter tree - `1.20.1-forge` (the pack line, Forge 47.4.18); DragonMineZ ships Forge 1.20.1 only, so the fabric and neoforge nodes were removed (issue #54, owner directive) - **Jar:** `versions/1.20.1-forge/build/libs/dragonminez_overhaul-<loader_id>-<minecraft_version>-<version>.jar`
 
 Fork of [lirou-coder/DragonMineZ-Overhaul](https://github.com/lirou-coder/DragonMineZ-Overhaul)
 (GPL-3.0): the family keeps the Overhaul systems that interest us, absorbs
