@@ -2,9 +2,13 @@
 package org.bitwisemadness.dragonminezoverhaul.network;
 
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
+import org.bitwisemadness.dragonminezoverhaul.client.ClientMarkerStore;
 
 /**
  * The tracked quest's next objective target arriving on the client
@@ -61,12 +65,23 @@ public record MarkerPacketS2C(String label, ResourceLocation dimension,
     }
 
     /**
+     * Hands the marker to the client store on the main thread (issue
+     * #32); the HUD reads it from there.
+     *
      * @param packet the packet
      * @param supplier the network context
      */
     public static void handle(MarkerPacketS2C packet,
                               Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> {
+                    Minecraft minecraft = Minecraft.getInstance();
+                    ClientMarkerStore.getInstance().updateMarker(
+                            minecraft.player == null ? null
+                                    : minecraft.player.level().dimension().location(),
+                            packet);
+                }));
         context.setPacketHandled(true);
     }
 }
