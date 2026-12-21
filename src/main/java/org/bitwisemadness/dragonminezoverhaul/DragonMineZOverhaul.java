@@ -15,6 +15,7 @@ import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishOwner;
 import org.bitwisemadness.dragonminezoverhaul.init.SpeedAttributes;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
+import org.bitwisemadness.dragonminezoverhaul.quest.QuestMarkerEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpdCombatScalingEvents;
 import org.bitwisemadness.dragonminezoverhaul.speed.SpeedRevampEvents;
  //?} else {
@@ -78,6 +79,12 @@ public final class DragonMineZOverhaul {
         WishOwner wishOwner = new WishOwner();
         MinecraftForge.EVENT_BUS.addListener(wishOwner::onEntityJoinLevel);
         MinecraftForge.EVENT_BUS.addListener(wishOwner::onEntityInteract);
+        // Quest markers (charter issue #28 step 1, issue #29): the server
+        // tracks the active quest and syncs its next objective's anchor.
+        MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onDimensionChange);
+        MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onPlayerLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onServerStopping);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {
