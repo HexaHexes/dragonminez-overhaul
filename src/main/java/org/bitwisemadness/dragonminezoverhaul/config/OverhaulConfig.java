@@ -80,6 +80,8 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.IntValue ROUTE_GUIDE_MAX_HOPS;
     private static final ForgeConfigSpec.IntValue ROUTE_GUIDE_CACHE_TTL_MS;
     private static final ForgeConfigSpec.BooleanValue ROUTE_GUIDE_SHOW_LOCKED;
+    private static final ForgeConfigSpec.BooleanValue STORY_BRIDGE_ENABLED;
+    private static final ForgeConfigSpec.BooleanValue STORY_BRIDGE_PREFER_STORY;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -279,6 +281,19 @@ public final class OverhaulConfig {
                         "a route. true: they show as grayed stops, matching",
                         "DragonMine Z's own pod menu.")
                 .define("showLockedDestinations", false);
+        builder.pop();
+
+        builder.comment("Story-target bridge (charter issue #28, step 3).",
+                "With DMZ Sparking installed, its current story target",
+                "outranks the tracked quest's marker.")
+                .push("storyBridge");
+        STORY_BRIDGE_ENABLED = builder
+                .comment("Master switch: false never reads the story tracker.")
+                .define("enabled", true);
+        STORY_BRIDGE_PREFER_STORY = builder
+                .comment("true: a present story target replaces the quest",
+                        "marker. false: the quest marker always shows.")
+                .define("preferStoryOverQuest", true);
         builder.pop();
 
         SPEC = builder.build();
@@ -527,6 +542,16 @@ public final class OverhaulConfig {
     /** Whether locked destinations may appear in a route. */
     public static boolean routeGuideShowLockedDestinations() {
         return SPEC.isLoaded() && ROUTE_GUIDE_SHOW_LOCKED.get();
+    }
+
+    /** Master switch for the DMZ Sparking story-target bridge. */
+    public static boolean storyBridgeEnabled() {
+        return !SPEC.isLoaded() || STORY_BRIDGE_ENABLED.get();
+    }
+
+    /** Whether a present story target replaces the quest marker. */
+    public static boolean storyBridgePreferStory() {
+        return !SPEC.isLoaded() || STORY_BRIDGE_PREFER_STORY.get();
     }
 }
 //?}

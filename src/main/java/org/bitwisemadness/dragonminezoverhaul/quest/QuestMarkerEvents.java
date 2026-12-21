@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
@@ -14,15 +15,16 @@ import org.bitwisemadness.dragonminezoverhaul.network.MarkerPacketS2C;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 
 /**
- * The marker and route services' forge wiring (issues #29 and #30): one
- * refresh per player per interval on the server tick, an immediate cache
- * drop when a player changes dimension, a full forget on logout and a
- * clear on server stop. Teleports need no event here - both services read
- * a jump no walk could produce out of the positions they are handed every
- * tick. Every hook reads DragonMine Z's own quest and pod state through
- * {@link ObjectivePlan#forPlayer} and {@link RoutePlanner}, so the sync
- * tracks whatever the pack's quests and datapack destinations say without
- * a table of ours.
+ * The marker and route services' forge wiring (issues #29, #30 and #31):
+ * one refresh per player per interval on the server tick, an immediate
+ * cache drop when a player changes dimension, a full forget on logout and
+ * a clear on server stop. Teleports need no event here - both services
+ * read a jump no walk could produce out of the positions they are handed
+ * every tick. Every hook reads DragonMine Z's own quest and pod state
+ * through {@link ObjectivePlan#forPlayer} and {@link RoutePlanner}, and
+ * DMZ Sparking's story target through {@link StoryBridge}, so the sync
+ * tracks whatever the pack's quests, datapack destinations and story
+ * beats say without a table of ours.
  */
 public final class QuestMarkerEvents {
 
@@ -52,11 +54,29 @@ public final class QuestMarkerEvents {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Optional<MarkerTarget> anchor = SERVICE.sync(player.getUUID(),
                     player.level().dimension().location(), player.blockPosition(),
-                    () -> ObjectivePlan.forPlayer(player, TARGETS,
-                            OverhaulConfig.markersShowNonLocationObjectives()),
+                    () -> planFor(player),
                     packet -> send(player, packet));
             syncRoute(player, anchor.orElse(null));
         }
+    }
+
+    /**
+     * The marker plan for one refresh: DMZ Sparking's story target leads
+     * when the bridge is on and the story wins, the tracked quest
+     * otherwise.
+     *
+     * @param player the tracked player
+     * @return the plan to sync
+     */
+    private static Optional<ObjectivePlan> planFor(ServerPlayer player) {
+        Optional<ObjectivePlan> story = StoryBridge.read(
+                OverhaulConfig.storyBridgeEnabled(),
+                () -> ModList.get().isLoaded("dmzsparking"),
+                () -> StoryBridge.plan(player));
+        return StoryBridge.choose(story,
+                () -> ObjectivePlan.forPlayer(player, TARGETS,
+                        OverhaulConfig.markersShowNonLocationObjectives()),
+                OverhaulConfig.storyBridgePreferStory());
     }
 
     /** A dimension change can move every anchor, so the answers drop. */

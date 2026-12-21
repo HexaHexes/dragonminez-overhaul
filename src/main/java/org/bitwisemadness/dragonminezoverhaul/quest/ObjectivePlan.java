@@ -171,6 +171,22 @@ public record ObjectivePlan(String questId, int objectiveIndex, String kind, Str
         if (QuestLocationHelper.isLocationObjective(objective)) {
             return QuestLocationHelper.isLocationConditionMet(player, objective);
         }
+        return withinArrivalRadius(player, target);
+    }
+
+    /**
+     * Same dimension and inside the configured arrival radius - the
+     * verdict for anchors that are not DragonMine Z location objectives,
+     * shared with the story-target bridge.
+     *
+     * @param player the tracked player
+     * @param target the anchor the marker points at
+     * @return true when the player stands at the anchor
+     */
+    static boolean withinArrivalRadius(ServerPlayer player, MarkerTarget target) {
+        if (player == null || target == null) {
+            return false;
+        }
         if (!player.level().dimension().location().equals(target.dimension())) {
             return false;
         }
