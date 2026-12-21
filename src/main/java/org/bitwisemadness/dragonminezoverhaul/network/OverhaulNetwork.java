@@ -47,6 +47,9 @@ public final class OverhaulNetwork {
         CHANNEL.registerMessage(packetId++, MarkerPacketS2C.class,
                 MarkerPacketS2C::encode, MarkerPacketS2C::decode,
                 MarkerPacketS2C::handle);
+        CHANNEL.registerMessage(packetId++, RouteHopS2C.class,
+                RouteHopS2C::encode, RouteHopS2C::decode,
+                RouteHopS2C::handle);
     }
 }
 //?}

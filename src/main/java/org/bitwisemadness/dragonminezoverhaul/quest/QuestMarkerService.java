@@ -78,6 +78,7 @@ public final class QuestMarkerService {
     private static final class PlayerState {
 
         private MarkerPacketS2C sent;
+        private MarkerTarget lastTarget;
         private long nextRefreshTick;
         private BlockPos lastPosition;
     }
@@ -113,16 +114,19 @@ public final class QuestMarkerService {
      * @param position the player's current block position
      * @param plan supplies the current objective's plan when due
      * @param sink where the packet goes for this player
+     * @return the anchor the marker points at, or empty when none shows;
+     *     answered from the last refresh between refreshes, so the route
+     *     guide sees a stable target
      */
-    public void sync(UUID playerId, ResourceLocation dimension, BlockPos position,
-            Supplier<Optional<ObjectivePlan>> plan, Sink sink) {
+    public Optional<MarkerTarget> sync(UUID playerId, ResourceLocation dimension,
+            BlockPos position, Supplier<Optional<ObjectivePlan>> plan, Sink sink) {
         if (playerId == null || !enabled.getAsBoolean()) {
-            return;
+            return Optional.empty();
         }
         PlayerState state = players.computeIfAbsent(playerId, id -> new PlayerState());
         trackPosition(playerId, state, position);
         if (tick < state.nextRefreshTick) {
-            return;
+            return Optional.ofNullable(state.lastTarget);
         }
         state.nextRefreshTick = tick + refreshTicks();
         ObjectivePlan current;
@@ -134,8 +138,9 @@ public final class QuestMarkerService {
             current = null;
         }
         if (current == null) {
+            state.lastTarget = null;
             publish(state, dimension, null, sink);
-            return;
+            return Optional.empty();
         }
         MarkerTarget target = targetFor(playerId, current);
         MarkerPacketS2C packet = null;
@@ -144,7 +149,9 @@ public final class QuestMarkerService {
                     target.pos().getX(), target.pos().getY(), target.pos().getZ(),
                     current.kind());
         }
+        state.lastTarget = packet == null ? null : target;
         publish(state, dimension, packet, sink);
+        return Optional.ofNullable(state.lastTarget);
     }
 
     /**
@@ -155,7 +162,6 @@ public final class QuestMarkerService {
      *
      * @param playerId the tracked player's id
      */
-
     public void invalidate(UUID playerId) {
         if (playerId == null) {
             return;

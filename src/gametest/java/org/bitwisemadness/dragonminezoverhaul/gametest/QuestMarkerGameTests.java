@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -25,22 +26,24 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.network.MarkerPacketS2C;
+import org.bitwisemadness.dragonminezoverhaul.network.RouteHopS2C;
 import org.bitwisemadness.dragonminezoverhaul.quest.DmzObjectiveTargets;
 import org.bitwisemadness.dragonminezoverhaul.quest.MarkerTarget;
 import org.bitwisemadness.dragonminezoverhaul.quest.ObjectiveDispatch;
 import org.bitwisemadness.dragonminezoverhaul.quest.ObjectivePlan;
 import org.bitwisemadness.dragonminezoverhaul.quest.ObjectiveTargets;
 import org.bitwisemadness.dragonminezoverhaul.quest.QuestMarkerService;
+import org.bitwisemadness.dragonminezoverhaul.quest.RoutePlanner;
 import org.bitwisemadness.dragonminezoverhaul.quest.SearchBudget;
 
 /**
- * Quest marker gametests (issue #29): DragonMine Z's own placement rows
- * resolve to their anchor through the production resolver, and the
- * production marker service syncs an anchor once, stays quiet while
+ * Quest marker gametests (issues #29 and #30): DragonMine Z's own
+ * placement rows resolve to their anchor through the production resolver,
+ * the production marker service syncs an anchor once, stays quiet while
  * nothing changes, re-searches after a teleport, follows an objective
- * change and clears on arrival - through a recording sink, never the
- * network, because a directly constructed player is not in the player
- * list.
+ * change and clears on arrival, and the route planner reads the live pod
+ * destination registry - all through recording sinks, never the network,
+ * because a directly constructed player is not in the player list.
  *
  * <p>Keep the {@code expectedTests} count in {@code build.forge.gradle} in
  * sync with the number of {@code @GameTest} methods here, or the harness
@@ -184,6 +187,48 @@ public final class QuestMarkerGameTests {
         MarkerPacketS2C clear = sent.get(2);
         if (!clear.label().isEmpty() || clear.x() != 0.0D || !clear.hint().isEmpty()) {
             throw new IllegalStateException("arrival did not send a clear: " + clear);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The route planner reads DragonMine Z's live pod registry (issue
+     * #30): a fresh player chains to the always-open worlds, a
+     * quest-locked world never appears in a chain, and a same-dimension
+     * target needs no route at all.
+     */
+    @GameTest(template = "empty")
+    public static void route_planner_reads_the_live_destination_data(
+            GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "overhaul-route-test"));
+        String state = RoutePlanner.unlockState(player);
+        if (!state.contains("overworld|") || !state.contains("namek|")) {
+            throw new IllegalStateException(
+                    "the always-open worlds must unlock for a fresh player: " + state);
+        }
+        if (state.contains("demon_realm|")) {
+            throw new IllegalStateException(
+                    "a quest-locked world must stay locked: " + state);
+        }
+
+        MarkerTarget away = new MarkerTarget(new ResourceLocation("dragonminez:namek"),
+                BlockPos.ZERO);
+        List<RouteHopS2C.Hop> there = RoutePlanner.hopsFor(player, away);
+        if (there.size() != 1 || !"dragonminez:namek".equals(there.get(0).dimension())) {
+            throw new IllegalStateException(
+                    "expected a single hop to the always-open world: " + there);
+        }
+        if (there.get(0).name().isBlank()) {
+            throw new IllegalStateException("the hop must carry DragonMine Z's name");
+        }
+
+        MarkerTarget home = new MarkerTarget(level.dimension().location(),
+                BlockPos.ZERO);
+        if (!RoutePlanner.hopsFor(player, home).isEmpty()) {
+            throw new IllegalStateException(
+                    "a same-dimension target needs no pod route");
         }
         helper.succeed();
     }
