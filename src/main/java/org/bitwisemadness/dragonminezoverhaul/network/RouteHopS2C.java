@@ -5,7 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
+import org.bitwisemadness.dragonminezoverhaul.client.ClientMarkerStore;
 
 /**
  * The cross-dimension route's ordered pod hops arriving on the client
@@ -71,12 +74,17 @@ public record RouteHopS2C(List<Hop> hops) {
     }
 
     /**
+     * Hands the route to the client store on the main thread (issue
+     * #32); the HUD reads it from there.
+     *
      * @param packet the packet
      * @param supplier the network context
      */
     public static void handle(RouteHopS2C packet,
                               Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> ClientMarkerStore.getInstance().updateRoute(packet)));
         context.setPacketHandled(true);
     }
 }

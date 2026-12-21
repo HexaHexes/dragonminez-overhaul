@@ -82,6 +82,13 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.BooleanValue ROUTE_GUIDE_SHOW_LOCKED;
     private static final ForgeConfigSpec.BooleanValue STORY_BRIDGE_ENABLED;
     private static final ForgeConfigSpec.BooleanValue STORY_BRIDGE_PREFER_STORY;
+    private static final ForgeConfigSpec.BooleanValue HUD_ENABLED;
+    private static final ForgeConfigSpec.DoubleValue HUD_ARROW_SCALE;
+    private static final ForgeConfigSpec.BooleanValue HUD_SHOW_LABEL;
+    private static final ForgeConfigSpec.BooleanValue HUD_SHOW_DISTANCE;
+    private static final ForgeConfigSpec.ConfigValue<String> HUD_DISTANCE_UNIT;
+    private static final ForgeConfigSpec.DoubleValue HUD_ARRIVAL_RADIUS;
+    private static final ForgeConfigSpec.ConfigValue<String> HUD_POSITION;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -294,6 +301,40 @@ public final class OverhaulConfig {
                 .comment("true: a present story target replaces the quest",
                         "marker. false: the quest marker always shows.")
                 .define("preferStoryOverQuest", true);
+        builder.pop();
+
+        builder.comment("Marker HUD (charter issue #28, step 4).",
+                "The arrow, label and distance drawn from the synced",
+                "marker, route hops and story target.")
+                .push("hud");
+        HUD_ENABLED = builder
+                .comment("Master switch: false draws no marker HUD at all.")
+                .define("enabled", true);
+        HUD_ARROW_SCALE = builder
+                .comment("Size multiplier for the direction arrow.")
+                .defineInRange("arrowScale", 1.0D, 0.25D, 4.0D);
+        HUD_SHOW_LABEL = builder
+                .comment("Show the target's label under the arrow.")
+                .define("showLabel", true);
+        HUD_SHOW_DISTANCE = builder
+                .comment("Show the distance line, or the \"here\" state when",
+                        "the target is within the arrival radius.")
+                .define("showDistance", true);
+        HUD_DISTANCE_UNIT = builder
+                .comment("How distances read: \"blocks\" or \"meters\".")
+                .define("distanceUnit", "blocks",
+                        value -> value instanceof String name
+                                && ("blocks".equals(name) || "meters".equals(name)));
+        HUD_ARRIVAL_RADIUS = builder
+                .comment("Distance in blocks at which the HUD reads \"here\".")
+                .defineInRange("arrivalRadiusM", 8.0D, 0.0D, 100.0D);
+        HUD_POSITION = builder
+                .comment("Screen anchor for the marker cluster.")
+                .define("position", "top-center",
+                        value -> value instanceof String name
+                                && ("top-center".equals(name)
+                                        || "top-left".equals(name)
+                                        || "top-right".equals(name)));
         builder.pop();
 
         SPEC = builder.build();
@@ -552,6 +593,41 @@ public final class OverhaulConfig {
     /** Whether a present story target replaces the quest marker. */
     public static boolean storyBridgePreferStory() {
         return !SPEC.isLoaded() || STORY_BRIDGE_PREFER_STORY.get();
+    }
+
+    /** Master switch for the marker HUD. */
+    public static boolean hudEnabled() {
+        return !SPEC.isLoaded() || HUD_ENABLED.get();
+    }
+
+    /** Size multiplier for the direction arrow. */
+    public static double hudArrowScale() {
+        return SPEC.isLoaded() ? HUD_ARROW_SCALE.get() : 1.0D;
+    }
+
+    /** Whether the target's label is drawn. */
+    public static boolean hudShowLabel() {
+        return !SPEC.isLoaded() || HUD_SHOW_LABEL.get();
+    }
+
+    /** Whether the distance or here line is drawn. */
+    public static boolean hudShowDistance() {
+        return !SPEC.isLoaded() || HUD_SHOW_DISTANCE.get();
+    }
+
+    /** How distances read: {@code blocks} or {@code meters}. */
+    public static String hudDistanceUnit() {
+        return SPEC.isLoaded() ? HUD_DISTANCE_UNIT.get() : "blocks";
+    }
+
+    /** Distance in blocks at which the HUD reads "here". */
+    public static double hudArrivalRadiusM() {
+        return SPEC.isLoaded() ? HUD_ARRIVAL_RADIUS.get() : 8.0D;
+    }
+
+    /** Screen anchor for the marker cluster. */
+    public static String hudPosition() {
+        return SPEC.isLoaded() ? HUD_POSITION.get() : "top-center";
     }
 }
 //?}
