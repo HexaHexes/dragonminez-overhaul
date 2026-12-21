@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.ModList;
 import org.bitwisemadness.dragonminezoverhaul.DragonMineZOverhaul;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.network.MarkerPacketS2C;
@@ -35,6 +36,7 @@ import org.bitwisemadness.dragonminezoverhaul.quest.ObjectiveTargets;
 import org.bitwisemadness.dragonminezoverhaul.quest.QuestMarkerService;
 import org.bitwisemadness.dragonminezoverhaul.quest.RoutePlanner;
 import org.bitwisemadness.dragonminezoverhaul.quest.SearchBudget;
+import org.bitwisemadness.dragonminezoverhaul.quest.StoryBridge;
 
 /**
  * Quest marker gametests (issues #29 and #30): DragonMine Z's own
@@ -229,6 +231,34 @@ public final class QuestMarkerGameTests {
         if (!RoutePlanner.hopsFor(player, home).isEmpty()) {
             throw new IllegalStateException(
                     "a same-dimension target needs no pod route");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * With DMZ Sparking absent from the gametest runtime the story
+     * bridge reads nothing (issue #31): the loader guard answers before
+     * the tracker class is ever touched, and the marker falls back to
+     * the tracked quest.
+     */
+    @GameTest(template = "empty")
+    public static void story_bridge_guard_holds_without_sparking(
+            GameTestHelper helper) {
+        if (ModList.get().isLoaded("dmzsparking")) {
+            throw new IllegalStateException(
+                    "the gametest runtime must not carry dmzsparking");
+        }
+        AtomicInteger reads = new AtomicInteger();
+        Optional<ObjectivePlan> story = StoryBridge.read(
+                OverhaulConfig.storyBridgeEnabled(),
+                () -> ModList.get().isLoaded("dmzsparking"),
+                () -> {
+                    reads.incrementAndGet();
+                    return Optional.empty();
+                });
+        if (story.isPresent() || reads.get() != 0) {
+            throw new IllegalStateException(
+                    "an absent mod must never be read, reads=" + reads.get());
         }
         helper.succeed();
     }
