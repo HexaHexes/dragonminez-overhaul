@@ -89,6 +89,10 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.ConfigValue<String> HUD_DISTANCE_UNIT;
     private static final ForgeConfigSpec.DoubleValue HUD_ARRIVAL_RADIUS;
     private static final ForgeConfigSpec.ConfigValue<String> HUD_POSITION;
+    private static final ForgeConfigSpec.BooleanValue MAP_XAERO_ENABLED;
+    private static final ForgeConfigSpec.ConfigValue<String> MAP_WAYPOINT_COLOR;
+    private static final ForgeConfigSpec.BooleanValue MAP_HOPS_AS_WAYPOINTS;
+    private static final ForgeConfigSpec.BooleanValue MAP_CLEAR_ON_LOGOUT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -335,6 +339,27 @@ public final class OverhaulConfig {
                                 && ("top-center".equals(name)
                                         || "top-left".equals(name)
                                         || "top-right".equals(name)));
+        builder.pop();
+
+        builder.comment("Map waypoints (charter issue #28, step 5).",
+                "Transient gold waypoints on Xaero's maps for the marker,",
+                "route hops and radar balls - never saved to the list.")
+                .push("map");
+        MAP_XAERO_ENABLED = builder
+                .comment("Master switch for the Xaero waypoint bridge.")
+                .define("xaero.enabled", true);
+        MAP_WAYPOINT_COLOR = builder
+                .comment("Xaero waypoint color name (gold by default).")
+                .define("waypointColor", "gold",
+                        value -> value instanceof String name
+                                && name.matches("[a-z_]+"));
+        MAP_HOPS_AS_WAYPOINTS = builder
+                .comment("Also pin the route hops that are in the player's",
+                        "own dimension.")
+                .define("hopsAsWaypoints", true);
+        MAP_CLEAR_ON_LOGOUT = builder
+                .comment("Drop our waypoints when the client logs out.")
+                .define("clearOnLogout", true);
         builder.pop();
 
         SPEC = builder.build();
@@ -628,6 +653,26 @@ public final class OverhaulConfig {
     /** Screen anchor for the marker cluster. */
     public static String hudPosition() {
         return SPEC.isLoaded() ? HUD_POSITION.get() : "top-center";
+    }
+
+    /** Master switch for the Xaero waypoint bridge. */
+    public static boolean mapXaeroEnabled() {
+        return !SPEC.isLoaded() || MAP_XAERO_ENABLED.get();
+    }
+
+    /** Xaero waypoint color name for our waypoints. */
+    public static String mapWaypointColor() {
+        return SPEC.isLoaded() ? MAP_WAYPOINT_COLOR.get() : "gold";
+    }
+
+    /** Whether route hops in the player's dimension get waypoints. */
+    public static boolean mapHopsAsWaypoints() {
+        return !SPEC.isLoaded() || MAP_HOPS_AS_WAYPOINTS.get();
+    }
+
+    /** Whether logout drops our waypoints. */
+    public static boolean mapClearOnLogout() {
+        return !SPEC.isLoaded() || MAP_CLEAR_ON_LOGOUT.get();
     }
 }
 //?}

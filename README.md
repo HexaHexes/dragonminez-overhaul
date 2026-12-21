@@ -43,6 +43,10 @@ realms to work on its own.
 | Required | Forge | — |
 | Required | DragonMine Z | The mod this addon extends (1.20.1-2.2.1 pack build) |
 | Optional | DMZ Sparking | Overlapping features are replaced by this mod where both exist |
+| Optional | Xaero's Minimap and World Map | Quest markers, route hops and radar balls pin transient gold waypoints on the maps |
+
+JourneyMap is not supported: the pack ships no JourneyMap jar, so the map
+surface is Xaero's. If a pack ever adds JourneyMap, a bridge can follow.
 
 ## Status
 
