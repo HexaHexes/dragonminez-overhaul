@@ -171,10 +171,10 @@ test {
 }
 
 // Grade the run on the log summary: the task's exit code is not a reliable
-// signal. Keep expectedTests in sync with the @GameTest methods in the forge
-// variant of SmokeGameTests.
+// signal. Keep expectedTests in sync with the @GameTest methods across the
+// forge gametest sources (SmokeGameTests + QuestMarkerGameTests).
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 15
+    def expectedTests = 17
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the
