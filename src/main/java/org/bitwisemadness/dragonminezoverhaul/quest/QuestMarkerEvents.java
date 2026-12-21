@@ -1,6 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.quest;
 
+import java.util.Optional;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -13,14 +14,15 @@ import org.bitwisemadness.dragonminezoverhaul.network.MarkerPacketS2C;
 import org.bitwisemadness.dragonminezoverhaul.network.OverhaulNetwork;
 
 /**
- * The marker service's forge wiring (issue #29): one refresh per player
- * per interval on the server tick, an immediate cache drop when a player
- * changes dimension, a full forget on logout and a clear on server stop.
- * Teleports need no event here - the service reads a jump no walk could
- * produce out of the positions it is handed every tick. Every hook reads
- * DragonMine Z's own quest state through {@link ObjectivePlan#forPlayer},
- * so the sync tracks whatever the pack's quests say without a table of
- * ours.
+ * The marker and route services' forge wiring (issues #29 and #30): one
+ * refresh per player per interval on the server tick, an immediate cache
+ * drop when a player changes dimension, a full forget on logout and a
+ * clear on server stop. Teleports need no event here - both services read
+ * a jump no walk could produce out of the positions they are handed every
+ * tick. Every hook reads DragonMine Z's own quest and pod state through
+ * {@link ObjectivePlan#forPlayer} and {@link RoutePlanner}, so the sync
+ * tracks whatever the pack's quests and datapack destinations say without
+ * a table of ours.
  */
 public final class QuestMarkerEvents {
 
@@ -29,6 +31,9 @@ public final class QuestMarkerEvents {
 
     private static final QuestMarkerService SERVICE = new QuestMarkerService(
             OverhaulConfig::markersEnabled, System::currentTimeMillis);
+
+    private static final QuestRouteService ROUTE = new QuestRouteService(
+            OverhaulConfig::routeGuideEnabled, System::currentTimeMillis);
 
     private QuestMarkerEvents() {
     }
@@ -43,12 +48,14 @@ public final class QuestMarkerEvents {
             return;
         }
         SERVICE.onTick();
+        ROUTE.onTick();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            SERVICE.sync(player.getUUID(), player.level().dimension().location(),
-                    player.blockPosition(),
+            Optional<MarkerTarget> anchor = SERVICE.sync(player.getUUID(),
+                    player.level().dimension().location(), player.blockPosition(),
                     () -> ObjectivePlan.forPlayer(player, TARGETS,
                             OverhaulConfig.markersShowNonLocationObjectives()),
                     packet -> send(player, packet));
+            syncRoute(player, anchor.orElse(null));
         }
     }
 
@@ -56,19 +63,31 @@ public final class QuestMarkerEvents {
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SERVICE.invalidate(player.getUUID());
+            ROUTE.invalidate(player.getUUID());
         }
     }
 
-    /** A leaving player's marker state is not carried into the next join. */
+    /** A leaving player's marker and route state is not carried into the next join. */
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SERVICE.forget(player.getUUID());
+            ROUTE.forget(player.getUUID());
         }
     }
 
-    /** The next world starts from an empty marker state. */
+    /** The next world starts from empty marker and route state. */
     public static void onServerStopping(ServerStoppingEvent event) {
         SERVICE.clear();
+        ROUTE.clear();
+    }
+
+    private static void syncRoute(ServerPlayer player, MarkerTarget target) {
+        ROUTE.sync(player.getUUID(), player.level().dimension().location(),
+                player.blockPosition(), target,
+                () -> RoutePlanner.unlockState(player),
+                () -> RoutePlanner.hopsFor(player, target),
+                packet -> OverhaulNetwork.CHANNEL.send(
+                        PacketDistributor.PLAYER.with(() -> player), packet));
     }
 
     private static void send(ServerPlayer player, MarkerPacketS2C packet) {

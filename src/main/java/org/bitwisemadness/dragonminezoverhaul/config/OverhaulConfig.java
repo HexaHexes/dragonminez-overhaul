@@ -76,6 +76,10 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.IntValue MARKERS_CACHE_TTL_MS;
     private static final ForgeConfigSpec.IntValue MARKERS_REFRESH_INTERVAL_TICKS;
     private static final ForgeConfigSpec.DoubleValue MARKERS_ARRIVAL_RADIUS;
+    private static final ForgeConfigSpec.BooleanValue ROUTE_GUIDE_ENABLED;
+    private static final ForgeConfigSpec.IntValue ROUTE_GUIDE_MAX_HOPS;
+    private static final ForgeConfigSpec.IntValue ROUTE_GUIDE_CACHE_TTL_MS;
+    private static final ForgeConfigSpec.BooleanValue ROUTE_GUIDE_SHOW_LOCKED;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -253,6 +257,28 @@ public final class OverhaulConfig {
                 .comment("Distance in blocks at which a marker reads as arrived;",
                         "the absorbed mod's HUD showed \"here\" inside 6 blocks.")
                 .defineInRange("arrivalRadiusM", 6.0D, 0.0D, 1_000.0D);
+        builder.pop();
+
+        builder.comment("Cross-dimension route guide (charter issue #28, step 2).",
+                "When the marker points into another dimension, the server",
+                "chains the space-pod destinations between here and there.")
+                .push("routeGuide");
+        ROUTE_GUIDE_ENABLED = builder
+                .comment("Master switch: false sends no route hops at all.")
+                .define("enabled", true);
+        ROUTE_GUIDE_MAX_HOPS = builder
+                .comment("Longest pod chain the guide will offer; a longer",
+                        "route falls back to the plain marker.")
+                .defineInRange("maxHops", 4, 1, 16);
+        ROUTE_GUIDE_CACHE_TTL_MS = builder
+                .comment("How long a computed route stays cached before a",
+                        "recompute; an unlock-state change re-keys it at once.")
+                .defineInRange("cacheTtlMs", 60_000, 1_000, 3_600_000);
+        ROUTE_GUIDE_SHOW_LOCKED = builder
+                .comment("false (default): locked destinations never appear in",
+                        "a route. true: they show as grayed stops, matching",
+                        "DragonMine Z's own pod menu.")
+                .define("showLockedDestinations", false);
         builder.pop();
 
         SPEC = builder.build();
@@ -481,6 +507,26 @@ public final class OverhaulConfig {
     /** Distance in blocks at which a marker reads as arrived. */
     public static double markersArrivalRadiusM() {
         return SPEC.isLoaded() ? MARKERS_ARRIVAL_RADIUS.get() : 6.0D;
+    }
+
+    /** Master switch for the cross-dimension route guide. */
+    public static boolean routeGuideEnabled() {
+        return !SPEC.isLoaded() || ROUTE_GUIDE_ENABLED.get();
+    }
+
+    /** Longest pod chain the guide offers before falling back. */
+    public static int routeGuideMaxHops() {
+        return SPEC.isLoaded() ? ROUTE_GUIDE_MAX_HOPS.get() : 4;
+    }
+
+    /** How long a computed route stays cached. */
+    public static int routeGuideCacheTtlMs() {
+        return SPEC.isLoaded() ? ROUTE_GUIDE_CACHE_TTL_MS.get() : 60_000;
+    }
+
+    /** Whether locked destinations may appear in a route. */
+    public static boolean routeGuideShowLockedDestinations() {
+        return SPEC.isLoaded() && ROUTE_GUIDE_SHOW_LOCKED.get();
     }
 }
 //?}
