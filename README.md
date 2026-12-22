@@ -30,6 +30,13 @@ them where our other addons need a foundation.
   wall-clock or playtime, per account or shared server-wide - and with
   DMZ Characters Plus installed, the `personalCooldownScope` knob keys
   each character slot to its own timer or keeps one timer across them.
+- **Quest markers**: an arrow on your HUD points at the tracked quest's
+  next objective - structure, biome, dimension entry, coordinates, the
+  NPC to talk to, the escort destination or the enemy to defeat - with
+  the distance and a "here" the moment you arrive. With a Dragon Radar
+  held, every ball it tracks pins on your map. Absorbs DMZ Quest Markers
+  and DMZ Radar Waypoints: with this mod installed, remove both source
+  mods.
 
 `dragonminez-cultivation` (realms, meditation, alchemy) builds on this mod's
 stat surface - that dependency points one way, and this mod never needs
@@ -48,12 +55,56 @@ realms to work on its own.
 JourneyMap is not supported: the pack ships no JourneyMap jar, so the map
 surface is Xaero's. If a pack ever adds JourneyMap, a bridge can follow.
 
+## Knobs
+
+The defaults reproduce the absorbed mods' behaviour: markers on, the HUD
+on, waypoints gold. Turning the master switches off (`markers.enabled`,
+`hud.enabled`, `map.xaero.enabled`, `radarWaypoints.enabled`,
+`storyBridge.enabled`) makes the pack behave as if DMZ Quest Markers and
+DMZ Radar Waypoints were absent - nothing renders, nothing reads, no
+waypoints pin.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `markers.enabled` | true | Master switch for the whole marker sync; off sends no packets and runs no searches |
+| `markers.showNonLocationObjectives` | false | Kill counts and other location-less objectives also get a marker, at their best-known anchor |
+| `markers.searchBudgetTicks` | 5 | Server ticks one player's search may spend per refresh; heavier work defers to the next cycle |
+| `markers.cacheTtlMs` | 60000 | How long a located target stays cached before a re-search |
+| `markers.refreshIntervalTicks` | 40 | How often the tracked quest is re-evaluated |
+| `markers.arrivalRadiusM` | 6.0 | Distance at which the server reads the objective as arrived and stops sending |
+| `routeGuide.enabled` | true | Cross-dimension objectives chain the space-pod destinations between here and there |
+| `routeGuide.maxHops` | 4 | Longest pod chain offered; a longer route falls back to the plain marker |
+| `routeGuide.cacheTtlMs` | 60000 | How long a computed route stays cached |
+| `routeGuide.showLockedDestinations` | false | Locked pod stops may appear in a route, grayed like DragonMine Z's own menu |
+| `storyBridge.enabled` | true | With DMZ Sparking installed, its current story target can lead the marker |
+| `storyBridge.preferStoryOverQuest` | true | A present story target replaces the quest marker; off keeps the quest marker |
+| `hud.enabled` | true | Master switch for the on-screen marker HUD |
+| `hud.arrowScale` | 1.0 | Size multiplier for the direction arrow |
+| `hud.showLabel` | true | The target's label under the arrow |
+| `hud.showDistance` | true | The distance line, or "here" when you have arrived |
+| `hud.distanceUnit` | blocks | `blocks` or `meters` |
+| `hud.arrivalRadiusM` | 8.0 | Distance at which the HUD reads "here" |
+| `hud.position` | top-center | Screen anchor: `top-center`, `top-left` or `top-right` |
+| `map.xaero.enabled` | true | Transient gold waypoints on Xaero's minimap and world map |
+| `map.waypointColor` | gold | Xaero waypoint color for markers and hops |
+| `map.hopsAsWaypoints` | true | Route hops in your own dimension also pin on the maps |
+| `map.clearOnLogout` | true | Waypoints drop when you log out |
+| `radarWaypoints.enabled` | true | One waypoint per ball the held Dragon Radar tracks |
+| `radarWaypoints.showEarth` | true | Balls show while the Earth radar is held |
+| `radarWaypoints.showNamek` | true | Balls show while the Namek radar is held |
+| `radarWaypoints.showFused` | true | Balls show while the fused radar is held |
+| `radarWaypoints.color` | gold | Xaero waypoint color for the balls |
+| `radarWaypoints.refreshTicks` | 1 | Client ticks between radar state re-reads |
+
 ## Status
 
-Early development: the fork's identity, build and stat-surface foundation
-are in place (decimal resource pipeline with a configurable rounding step,
-mixin infrastructure proven by GameTest); the Overhaul feature absorption
-runs from this repo's issues.
+The fork identity, build, stat surface and wish cooldowns are shipped, and
+the DMZ Quest Markers + DMZ Radar Waypoints absorption is complete: the
+tracked quest's marker with its HUD arrow, the cross-dimension route
+guide, the DMZ Sparking story-target bridge, the Xaero map waypoints and
+the radar ball waypoints all run from this mod - the two source mods come
+out of the pack. The remaining Overhaul feature absorption runs from this
+repo's issues.
 
 ## License
 
