@@ -25,7 +25,7 @@ public final class XaeroWaypoints implements WaypointLedger.Backend {
     private static final Logger LOG = LogUtils.getLogger();
 
     private final Map<String, Object> live = new HashMap<>();
-    private final String colorName;
+    private final Map<String, Object> colors = new HashMap<>();
     private boolean resolved;
     private boolean resolvable = true;
     private Method sessionCurrent;
@@ -37,12 +37,10 @@ public final class XaeroWaypoints implements WaypointLedger.Backend {
     private Method waypointSetTemporary;
     private Method setAdd;
     private Method setRemove;
-    private Object waypointColor;
+    private Class<?> colorClass;
     private Object destinationPurpose;
 
-    public XaeroWaypoints(String colorName) {
-        this.colorName = colorName == null || colorName.isBlank()
-                ? "gold" : colorName;
+    public XaeroWaypoints() {
     }
 
     /** @return whether DMZ Sparking's neighbour mod xaerominimap is installed */
@@ -69,7 +67,8 @@ public final class XaeroWaypoints implements WaypointLedger.Backend {
                     (int) Math.floor(view.x() * division),
                     (int) Math.floor(view.y()),
                     (int) Math.floor(view.z() * division),
-                    view.name(), view.symbol(), waypointColor, destinationPurpose);
+                    view.name(), view.symbol(), color(view.color()),
+                    destinationPurpose);
             waypointSetTemporary.invoke(waypoint, true);
             setAdd.invoke(set, waypoint);
             live.put(key, waypoint);
@@ -152,7 +151,7 @@ public final class XaeroWaypoints implements WaypointLedger.Backend {
                     boolean.class);
             setAdd = setClass.getMethod("add", waypointClass);
             setRemove = setClass.getMethod("remove", waypointClass);
-            waypointColor = color(colorClass);
+            this.colorClass = colorClass;
             destinationPurpose = Enum.valueOf(
                     purposeClass.asSubclass(Enum.class), "DESTINATION");
             return resolvable = true;
@@ -162,13 +161,17 @@ public final class XaeroWaypoints implements WaypointLedger.Backend {
         }
     }
 
-    private Object color(Class<?> colorClass) {
-        try {
-            return Enum.valueOf(colorClass.asSubclass(Enum.class),
-                    colorName.toUpperCase());
-        } catch (RuntimeException unknown) {
-            return Enum.valueOf(colorClass.asSubclass(Enum.class), "GOLD");
-        }
+    /** The Xaero color for a configured color name, gold as the fallback. */
+    private Object color(String colorName) {
+        String name = colorName == null || colorName.isBlank() ? "gold" : colorName;
+        return colors.computeIfAbsent(name, name2 -> {
+            try {
+                return Enum.valueOf(colorClass.asSubclass(Enum.class),
+                        name2.toUpperCase());
+            } catch (RuntimeException unknown) {
+                return Enum.valueOf(colorClass.asSubclass(Enum.class), "GOLD");
+            }
+        });
     }
 }
 //?}

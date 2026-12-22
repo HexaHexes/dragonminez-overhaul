@@ -34,6 +34,8 @@ public final class XaeroWaypointBridge {
     private static final WaypointLedger LEDGER = new WaypointLedger();
     private static XaeroWaypoints backend;
     private static ResourceLocation seenDimension;
+    private static Map<String, WaypointLedger.WaypointView> ballViews = Map.of();
+    private static long ticks;
 
     private XaeroWaypointBridge() {
     }
@@ -57,8 +59,9 @@ public final class XaeroWaypointBridge {
             return;
         }
         if (backend == null) {
-            backend = new XaeroWaypoints(OverhaulConfig.mapWaypointColor());
+            backend = new XaeroWaypoints();
         }
+        ticks++;
         ResourceLocation dimension = player.level().dimension().location();
         if (!dimension.equals(seenDimension)) {
             LEDGER.forgetAll();
@@ -87,17 +90,20 @@ public final class XaeroWaypointBridge {
             LEDGER.forgetAll();
         }
         seenDimension = null;
+        ballViews = Map.of();
     }
 
     private static Map<String, WaypointLedger.WaypointView> desired(
             LocalPlayer player, ResourceLocation dimension) {
         Map<String, WaypointLedger.WaypointView> desired = new HashMap<>();
+        String color = OverhaulConfig.mapWaypointColor();
         ClientMarkerStore store = ClientMarkerStore.getInstance();
         MarkerPacketS2C marker = store.marker();
         if (marker != null && dimension.equals(marker.dimension())) {
             desired.put("marker", new WaypointLedger.WaypointView(
                     (int) Math.floor(marker.x()), (int) Math.floor(marker.y()),
-                    (int) Math.floor(marker.z()), trim(marker.label()), "Q"));
+                    (int) Math.floor(marker.z()), trim(marker.label()), "Q",
+                    color));
         }
         if (OverhaulConfig.mapHopsAsWaypoints()) {
             List<RouteHopS2C.Hop> hops = store.hops();
@@ -108,10 +114,34 @@ public final class XaeroWaypointBridge {
                 }
                 desired.put("hop-" + index, new WaypointLedger.WaypointView(
                         (int) Math.floor(hop.x()), (int) Math.floor(hop.y()),
-                        (int) Math.floor(hop.z()), trim(hopLabel(hop)), "H"));
+                        (int) Math.floor(hop.z()), trim(hopLabel(hop)), "H",
+                        color));
             }
         }
+        desired.putAll(ballViews());
         return desired;
+    }
+
+    /**
+     * The ball waypoints, re-read from DragonMine Z's radar state only on
+     * the configured cadence and reused in between, so a slow refresh
+     * never unpins the balls it already pinned.
+     */
+    private static Map<String, WaypointLedger.WaypointView> ballViews() {
+        if (ticks % Math.max(1, OverhaulConfig.radarRefreshTicks()) == 0L) {
+            ballViews = RadarBalls.plan(OverhaulConfig.radarWaypointsEnabled(),
+                    () -> RadarBalls.heldDefinition(player()),
+                    RadarBallReader::read,
+                    OverhaulConfig.radarShowEarth(),
+                    OverhaulConfig.radarShowNamek(),
+                    OverhaulConfig.radarShowFused(),
+                    OverhaulConfig.radarColor());
+        }
+        return ballViews;
+    }
+
+    private static LocalPlayer player() {
+        return Minecraft.getInstance().player;
     }
 
     private static String hopLabel(RouteHopS2C.Hop hop) {
