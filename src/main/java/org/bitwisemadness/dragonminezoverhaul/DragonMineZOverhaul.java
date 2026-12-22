@@ -10,6 +10,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCommands;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishOwner;
@@ -74,6 +75,7 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(dbCooldowns::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(DbCommands::onRegisterCommands);
         // Wish ownership (charter issue #36 step 2): tags summoned dragons
         // so the wish guard consults the summoning account's timer.
         WishOwner wishOwner = new WishOwner();

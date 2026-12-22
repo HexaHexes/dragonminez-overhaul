@@ -95,6 +95,50 @@ waypoints pin.
 | `radarWaypoints.showFused` | true | Balls show while the fused radar is held |
 | `radarWaypoints.color` | gold | Xaero waypoint color for the balls |
 | `radarWaypoints.refreshTicks` | 1 | Client ticks between radar state re-reads |
+| `dbCooldowns.enabled` | true | Master switch for the wish cooldown timers; off keeps DragonMine Z's stock wish flow and writes no timer data |
+| `dbCooldowns.earthCooldownHours` | 24 | Earth set cooldown in hours (0..87600 = 0..3650 days) |
+| `dbCooldowns.namekCooldownHours` | 48 | Namek set cooldown in hours (0..87600 = 0..3650 days) |
+| `dbCooldowns.superCooldownHours` | 72 | Super set cooldown in hours (0..87600 = 0..3650 days) |
+| `dbCooldowns.showCooldownMessage` | true | Tell the player how long is left when a wish is blocked |
+| `dbCooldowns.personalCooldownScope` | AUTO | `AUTO`, `ACCOUNT` or `CHARACTER`: which account a personal timer belongs to; the pack ships no character provider, so every value resolves to the account path |
+
+## Commands
+
+The absorbed Dragon Ball cooldown mod's command tree ships as
+`/dragonball` with the `/dbcooldown` alias, at permission level 2 (the
+source mod's gate). The runtime switches (`scope personal|shared`,
+`timemode realtime|playtime`) persist in the timer data with every
+remaining cooldown preserved, and `modes` displays the current pair.
+
+```
+/dragonball cooldown   get|reset|set   <set> [player|duration|confirm]
+/dragonball duration   get|set         <set> [duration]
+/dragonball scope      personal|shared
+/dragonball timemode   realtime|playtime
+/dragonball modes
+/dragonball profile    <player> (inspect) | clear|assign <set> identity <word> | clear-all
+```
+
+Notes, all parity with the source mod:
+
+- Durations accept `s`, `m`, `h`, `d` (for example `30s`, `12h`,
+  `1d12h`), up to 3650 days; the set argument suggests the documented
+  list.
+- Destructive steps (`cooldown reset ...`, `profile clear ...`,
+  `profile clear-all`) ask for an explicit `confirm` child first.
+- Super operations are provider-gated: without Noea, DragonMineZ Plus
+  or DMZ Ultra installed they answer the provider message and change
+  nothing.
+- In personal scope a console must name an online player for
+  `cooldown get|reset|set`; shared scope answers the server-wide timer.
+- `profile assign` (character identity binding) ships document-disabled:
+  this pack carries no character provider, so it answers the
+  no-provider message. The account paths (`clear`, `clear-all`,
+  `identity account`) work.
+- Feedback travels through lang keys under
+  `commands.dragonminez_overhaul.dbcooldowns.*`. The source mod also
+  ships German (`de_de`) translations; only our `en_us.json` is in
+  scope here.
 
 ## Status
 

@@ -228,5 +228,172 @@ public final class DbCooldowns {
     private static Identity identity() {
         return Identity.parse(OverhaulConfig.personalCooldownScope());
     }
+
+    // ---- Command surface (charter issue #36 step 3) -----------------------
+
+    /**
+     * Time left for one account, for the command feedback.
+     *
+     * @param set the ball set asked about
+     * @param player the account to read
+     * @return milliseconds remaining, 0 when free
+     */
+    public long remainingFor(BallSet set, UUID player) {
+        return remaining(set, player);
+    }
+
+    /**
+     * Manually starts an account's timer for a set at a chosen duration
+     * (the cooldown set command), writing the store out at once.
+     *
+     * @param set the ball set to time
+     * @param player the account the timer belongs to
+     * @param millis the duration in milliseconds
+     */
+    public void startFor(BallSet set, UUID player, long millis) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        String key = data.key(set, player, identity(), profiles);
+        data.begin(key, wallClock.getAsLong(), millis);
+        access.flush();
+    }
+
+    /**
+     * The duration a set currently runs for: the pinned override or the
+     * configured default.
+     *
+     * @param set the ball set asked about
+     * @return the duration in milliseconds
+     */
+    public long currentDuration(BallSet set) {
+        CooldownData data = access.get();
+        return data == null ? set.durationMillis()
+                : data.duration(set, set.durationMillis());
+    }
+
+    /**
+     * The pinned duration override for a set, for the duration get
+     * feedback.
+     *
+     * @param set the ball set asked about
+     * @return the pinned override in milliseconds, or null when the set
+     *     runs on the configured default
+     */
+    public Long pinnedDuration(BallSet set) {
+        CooldownData data = access.get();
+        return data == null ? null : data.durationOverride(set);
+    }
+
+    /**
+     * Pins a set's duration (the duration set command), writing the store
+     * out at once.
+     *
+     * @param set the ball set to pin
+     * @param millis the duration in milliseconds
+     */
+    public void pinDuration(BallSet set, long millis) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        data.setDuration(set, millis);
+        access.flush();
+    }
+
+    /**
+     * Clears one account's timer for a set (the cooldown reset command):
+     * the shared timer in shared scope, the account's keys otherwise.
+     *
+     * @param set the ball set to reset
+     * @param player the account whose timer ends
+     */
+    public void resetFor(BallSet set, UUID player) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        if (data.scope() == Scope.SHARED) {
+            data.clear(set.key);
+        } else {
+            data.clear(data.accountKey(set, player));
+            data.clear(set.key + ":" + player);
+        }
+        access.flush();
+    }
+
+    /**
+     * Clears every set's timer for one account (the profile clear-all
+     * command), writing the store out at once.
+     *
+     * @param player the account whose timers end
+     */
+    public void resetAccount(UUID player) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        for (BallSet set : BallSet.values()) {
+            data.clear(data.accountKey(set, player));
+            data.clear(set.key + ":" + player);
+        }
+        access.flush();
+    }
+
+    /**
+     * Clears every timer (the cooldown reset all command), writing the
+     * store out at once.
+     */
+    public void resetAll() {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        data.clearAll();
+        access.flush();
+    }
+
+    /** @return the persisted ownership scope, personal before a store exists */
+    public Scope scope() {
+        CooldownData data = access.get();
+        return data == null ? Scope.PERSONAL : data.scope();
+    }
+
+    /** @return the persisted time mode, realtime before a store exists */
+    public TimeMode timeMode() {
+        CooldownData data = access.get();
+        return data == null ? TimeMode.REALTIME : data.timeMode();
+    }
+
+    /**
+     * Switches the ownership scope, preserving every remaining cooldown,
+     * and writes the store out.
+     *
+     * @param scope the scope to run under
+     */
+    public void switchScope(Scope scope) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        data.setScope(scope, wallClock.getAsLong());
+        access.flush();
+    }
+
+    /**
+     * Switches the clock, rewriting every deadline onto the new basis, and
+     * writes the store out.
+     *
+     * @param mode the time mode to run under
+     */
+    public void switchTimeMode(TimeMode mode) {
+        CooldownData data = access.get();
+        if (data == null) {
+            return;
+        }
+        data.setTimeMode(mode, wallClock.getAsLong());
+        access.flush();
+    }
 }
 //?}
