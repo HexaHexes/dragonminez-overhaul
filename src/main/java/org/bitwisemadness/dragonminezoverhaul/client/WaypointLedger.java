@@ -24,8 +24,10 @@ public final class WaypointLedger {
      * @param z the waypoint's block z
      * @param name the waypoint's display name
      * @param symbol the waypoint's one-letter map symbol
+     * @param color the waypoint's color name, as the map backend names it
      */
-    public record WaypointView(int x, int y, int z, String name, String symbol) {
+    public record WaypointView(int x, int y, int z, String name, String symbol,
+                               String color) {
     }
 
     /**

@@ -93,6 +93,12 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.ConfigValue<String> MAP_WAYPOINT_COLOR;
     private static final ForgeConfigSpec.BooleanValue MAP_HOPS_AS_WAYPOINTS;
     private static final ForgeConfigSpec.BooleanValue MAP_CLEAR_ON_LOGOUT;
+    private static final ForgeConfigSpec.BooleanValue RADAR_ENABLED;
+    private static final ForgeConfigSpec.BooleanValue RADAR_SHOW_EARTH;
+    private static final ForgeConfigSpec.BooleanValue RADAR_SHOW_NAMEK;
+    private static final ForgeConfigSpec.BooleanValue RADAR_SHOW_FUSED;
+    private static final ForgeConfigSpec.ConfigValue<String> RADAR_COLOR;
+    private static final ForgeConfigSpec.IntValue RADAR_REFRESH_TICKS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -360,6 +366,31 @@ public final class OverhaulConfig {
         MAP_CLEAR_ON_LOGOUT = builder
                 .comment("Drop our waypoints when the client logs out.")
                 .define("clearOnLogout", true);
+        builder.pop();
+
+        builder.comment("Radar ball waypoints (charter issue #28, step 6).",
+                "One transient waypoint per ball the held Dragon Radar",
+                "tracks, straight from DragonMine Z's radar state.")
+                .push("radarWaypoints");
+        RADAR_ENABLED = builder
+                .comment("Master switch: false never reads the radar state.")
+                .define("enabled", true);
+        RADAR_SHOW_EARTH = builder
+                .comment("Show balls while the Earth radar is held.")
+                .define("showEarth", true);
+        RADAR_SHOW_NAMEK = builder
+                .comment("Show balls while the Namek radar is held.")
+                .define("showNamek", true);
+        RADAR_SHOW_FUSED = builder
+                .comment("Show balls while the fused radar is held.")
+                .define("showFused", true);
+        RADAR_COLOR = builder
+                .comment("Xaero waypoint color name for the balls.")
+                .define("color", "gold", value -> value instanceof String name
+                        && name.matches("[a-z_]+"));
+        RADAR_REFRESH_TICKS = builder
+                .comment("Client ticks between radar state re-reads.")
+                .defineInRange("refreshTicks", 1, 1, 100);
         builder.pop();
 
         SPEC = builder.build();
@@ -673,6 +704,36 @@ public final class OverhaulConfig {
     /** Whether logout drops our waypoints. */
     public static boolean mapClearOnLogout() {
         return !SPEC.isLoaded() || MAP_CLEAR_ON_LOGOUT.get();
+    }
+
+    /** Master switch for the radar ball waypoints. */
+    public static boolean radarWaypointsEnabled() {
+        return !SPEC.isLoaded() || RADAR_ENABLED.get();
+    }
+
+    /** Whether balls show while the Earth radar is held. */
+    public static boolean radarShowEarth() {
+        return !SPEC.isLoaded() || RADAR_SHOW_EARTH.get();
+    }
+
+    /** Whether balls show while the Namek radar is held. */
+    public static boolean radarShowNamek() {
+        return !SPEC.isLoaded() || RADAR_SHOW_NAMEK.get();
+    }
+
+    /** Whether balls show while the fused radar is held. */
+    public static boolean radarShowFused() {
+        return !SPEC.isLoaded() || RADAR_SHOW_FUSED.get();
+    }
+
+    /** Xaero waypoint color name for the radar balls. */
+    public static String radarColor() {
+        return SPEC.isLoaded() ? RADAR_COLOR.get() : "gold";
+    }
+
+    /** Client ticks between radar state re-reads. */
+    public static int radarRefreshTicks() {
+        return SPEC.isLoaded() ? RADAR_REFRESH_TICKS.get() : 1;
     }
 }
 //?}

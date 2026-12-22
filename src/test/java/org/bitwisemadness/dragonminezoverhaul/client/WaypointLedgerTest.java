@@ -47,7 +47,7 @@ class WaypointLedgerTest {
     }
 
     private static WaypointView view(int x) {
-        return new WaypointView(x, 64, 0, "Waypoint " + x, "Q");
+        return new WaypointView(x, 64, 0, "Waypoint " + x, "Q", "gold");
     }
 
     @Test
