@@ -95,6 +95,94 @@ public final class SmokeGameTests {
     }
 
     /**
+     * The cooldown command tree is live on a real server dispatcher (issue
+     * #36 step 3): the alias resolves, display paths execute, and the
+     * duration set pins the parsed duration through the service. The scope
+     * and timemode switches are executed at their current values - a no-op
+     * migration - because a real switch would seed the shared store's
+     * timers and bleed into the wish tests sharing this store.
+     */
+    @GameTest(template = "empty")
+    public static void dbcooldown_commands_execute_on_the_server(
+            net.minecraft.gametest.framework.GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var source = server.createCommandSourceStack().withPermission(2);
+        var service = org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns
+                .getInstance();
+        if (service == null) {
+            throw new IllegalStateException("the cooldown service is not installed");
+        }
+        server.getCommands().performPrefixedCommand(source, "dbcooldown modes");
+        server.getCommands().performPrefixedCommand(source,
+                "dragonball duration get earth");
+        server.getCommands().performPrefixedCommand(source,
+                "dragonball duration set earth 12h");
+        long pinned = service.pinnedDuration(
+                org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet.EARTH);
+        if (pinned != org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DurationParser
+                .parse("12h")) {
+            throw new IllegalStateException(
+                    "duration set earth 12h did not pin 12h, pinned=" + pinned);
+        }
+        // The cooldown read and write from a console: personal scope
+        // refuses without an online player, shared scope answers the
+        // shared timer - the source mod's PLAYER_REQUIRED rule.
+        boolean personal = service.scope()
+                == org.bitwisemadness.dragonminezoverhaul.dbcooldowns.Scope.PERSONAL;
+        int expected = personal ? 0 : 1;
+        int got = server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown get earth");
+        if (got != expected) {
+            throw new IllegalStateException("cooldown get earth from console"
+                    + " must answer " + expected + " under scope "
+                    + service.scope() + ", got " + got);
+        }
+        int setRc = server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown set earth 30m");
+        if (setRc != expected) {
+            throw new IllegalStateException("cooldown set earth 30m from console"
+                    + " must answer " + expected + ", got " + setRc);
+        }
+        // The destructive reset asks for confirm first; the confirm path
+        // follows the same console rule and cleans up a shared write.
+        if (server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown reset earth") != 0) {
+            throw new IllegalStateException("a bare reset must ask for confirm");
+        }
+        int resetRc = server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown reset earth confirm");
+        if (resetRc != expected) {
+            throw new IllegalStateException("cooldown reset confirm from console"
+                    + " must answer " + expected + ", got " + resetRc);
+        }
+        // The reset-all path is provider-gated in this pack: the bare node
+        // asks for confirm, the confirm answers with the provider message.
+        if (server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown reset all") != 0) {
+            throw new IllegalStateException("a bare reset all must ask for confirm");
+        }
+        if (server.getCommands().performPrefixedCommand(source,
+                "dragonball cooldown reset all confirm") != 0) {
+            throw new IllegalStateException("reset all must be provider-gated"
+                    + " in a pack with no Super provider");
+        }
+        var scopeBefore = service.scope();
+        server.getCommands().performPrefixedCommand(source,
+                "dragonball scope " + scopeBefore.name().toLowerCase(java.util.Locale.ROOT));
+        if (service.scope() != scopeBefore) {
+            throw new IllegalStateException("the scope no-op switch must not migrate");
+        }
+        var modeBefore = service.timeMode();
+        server.getCommands().performPrefixedCommand(source,
+                "dragonball timemode "
+                        + modeBefore.name().toLowerCase(java.util.Locale.ROOT));
+        if (service.timeMode() != modeBefore) {
+            throw new IllegalStateException("the timemode no-op switch must not migrate");
+        }
+        helper.succeed();
+    }
+
+    /**
      * Resource storage rounds to the configured step (stock quarter parity).
      *
      * <p>12.34 rounds to 12.25 at the default step of 0.25 - identical to

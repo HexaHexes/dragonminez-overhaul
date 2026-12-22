@@ -270,6 +270,110 @@ public final class CooldownData extends SavedData {
         setDirty();
     }
 
+    /**
+     * Clears one timer (the reset command's per-player work).
+     *
+     * @param key the key as {@link #key} or {@link #accountKey} built it
+     */
+    public void clear(String key) {
+        if (deadlines.remove(key) != null) {
+            setDirty();
+        }
+    }
+
+    /** Clears every timer (the reset-all command's work). */
+    public void clearAll() {
+        if (!deadlines.isEmpty()) {
+            deadlines.clear();
+            setDirty();
+        }
+    }
+
+    /** Clears every timer of one ball set, shared and personal alike. */
+    public void clearSet(BallSet set) {
+        boolean changed = deadlines.remove(set.key) != null;
+        changed |= deadlines.keySet().removeIf(
+                key -> key.startsWith(set.key + "_") || key.startsWith(set.key + ":"));
+        if (changed) {
+            setDirty();
+        }
+    }
+
+    /** @return the pinned duration override for a set, or null when unset */
+    public Long durationOverride(BallSet set) {
+        return durationOverrides.get(set.key);
+    }
+
+    /**
+     * Switches the ownership scope with every remaining cooldown preserved:
+     * moving to personal seeds each account from the shared timer through
+     * the inherited mechanism on its first ask, and moving to shared gives
+     * the shared timer the longest wait any account still carries.
+     *
+     * @param newScope the scope to run under from now on
+     * @param now the current wall clock
+     */
+    public void setScope(Scope newScope, long now) {
+        if (newScope == scope) {
+            return;
+        }
+        if (newScope == Scope.PERSONAL) {
+            for (BallSet set : BallSet.values()) {
+                long left = remaining(set.key, now);
+                if (left > 0L) {
+                    inherited.put(set.key, timeMode == TimeMode.REALTIME
+                            ? Math.addExact(clock(SHARED_CLOCK, now), left) : left);
+                }
+            }
+        } else {
+            for (BallSet set : BallSet.values()) {
+                long latest = latestRemaining(set, now);
+                if (latest > 0L) {
+                    deadlines.put(set.key,
+                            Math.addExact(clock(SHARED_CLOCK, now), latest));
+                }
+            }
+        }
+        scope = newScope;
+        setDirty();
+    }
+
+    /**
+     * Switches the clock with every remaining cooldown preserved: each
+     * deadline is rewritten onto the new clock's basis at the same time
+     * left, so no timer jumps or vanishes.
+     *
+     * @param newMode the time mode to run under from now on
+     * @param now the current wall clock
+     */
+    public void setTimeMode(TimeMode newMode, long now) {
+        if (newMode == timeMode) {
+            return;
+        }
+        Map<String, Long> rewritten = new HashMap<>();
+        for (Map.Entry<String, Long> entry : deadlines.entrySet()) {
+            long left = remaining(entry.getKey(), now);
+            long base = newMode == TimeMode.REALTIME ? now
+                    : clock(entry.getKey(), now);
+            rewritten.put(entry.getKey(), Math.addExact(base, left));
+        }
+        deadlines.clear();
+        deadlines.putAll(rewritten);
+        timeMode = newMode;
+        setDirty();
+    }
+
+    /** The longest wait any timer of a set still carries. */
+    private long latestRemaining(BallSet set, long now) {
+        long latest = remaining(set.key, now);
+        for (String key : deadlines.keySet()) {
+            if (key.startsWith(set.key + "_") || key.startsWith(set.key + ":")) {
+                latest = Math.max(latest, remaining(key, now));
+            }
+        }
+        return latest;
+    }
+
     private long clock(String key, long now) {
         if (timeMode == TimeMode.REALTIME) {
             return now;
