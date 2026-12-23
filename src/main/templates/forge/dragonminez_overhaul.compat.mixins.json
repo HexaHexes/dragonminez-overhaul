@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "priority": 2000,
+  "package": "org.bitwisemadness.dragonminezoverhaul.mixin.compat",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "dragonminez_overhaul.mixins.refmap.json",
+  "plugin": "org.bitwisemadness.dragonminezoverhaul.mixin.compat.BdbCompatPlugin",
+  "mixins": [
+    "bdb.WishMenuNoticeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

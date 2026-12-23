@@ -134,3 +134,21 @@ three toolchains present in official mappings. What differs is only how each
 loader finds the config and resolves names at runtime. Verify per loader:
 `gradlew :<node>:build`, plus one `runClient` per loader that loads client
 mixins (the dedicated-server GameTest run never loads the `client` array).
+
+### 7. Our configs run at `priority: 2000` - never win a redirect race
+
+A `@Redirect` is exclusive: two redirects on one invoke means Mixin applies
+the first and **conflict-skips the second** - and a skipped `require = 1`
+redirect fails the boot (`InjectionError: ... (0/1) succeeded`, paid for on
+the gate while the source cooldown mod and this mod both redirected
+`setGrantedWish`; the gate crashed the day a second config joined this
+jar and flipped which config sorted first). Configs mix by priority,
+lowest first, so this repo's configs declare `priority: 2000`: every other
+family mod's mixins apply before ours, which is the field-proven order -
+our guard's deferred-commit redirect loses the race against the source
+mod's, and ours is the redirect that may be skipped silently - which only
+`require = 0` buys, because `allow` caps the *maximum* successes and does
+nothing for a zero-match loser. Never lower a config's priority to win a
+conflict, never ship a `require = 1` redirect that races a sibling mod, and
+pair every `require = 0` redirect with a gametest that fails when it
+silently no-ops.
