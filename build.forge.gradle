@@ -172,9 +172,10 @@ test {
 
 // Grade the run on the log summary: the task's exit code is not a reliable
 // signal. Keep expectedTests in sync with the @GameTest methods across the
-// forge gametest sources (SmokeGameTests + QuestMarkerGameTests).
+// forge gametest sources (SmokeGameTests + QuestMarkerGameTests +
+// WishSessionGameTests).
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 20
+    def expectedTests = 22
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the
@@ -212,6 +213,18 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
                 || text.contains('InvalidMixinException')) {
             problems << 'mixin apply failure in latest.log'
         }
+        // The compat layer (issue #40) must be byte-quiet on a boot without
+        // Better Dragon Balls: none of the plugin's two output lines may
+        // appear (the apply proof, or the installed-but-unreadable warning).
+        // Mixin's own dev-run refmap noise is pre-existing - the main config
+        // logs the same warning in dev, and the refmap ships inside the jar
+        // in production. The BDB-present boot happens on the pack's gate
+        // server (production mappings, where BDB is built to run); there the
+        // "compat mixin applied" lines are the boot-log evidence.
+        if (text.contains('compat mixin applied')
+                || text.contains('is installed but its')) {
+            problems << 'compat layer left boot-log traces without BDB present'
+        }
         if (problems) {
             throw new GradleException("GameTest failed: ${problems.join('; ')} - see ${log}")
         }
@@ -230,6 +243,10 @@ mixin {
     // line every mixin here silently no-ops in gametest/client runs -
     // docs/mixin-rules.md rule 8. The jar manifest covers production.
     config 'dragonminez_overhaul.mixins.json'
+    // The compat set (issue #40): plugin-gated on Better Dragon Balls,
+    // so registering it here costs nothing on a BDB-less dev run - the
+    // plugin skips every mixin and says nothing.
+    config 'dragonminez_overhaul.compat.mixins.json'
 }
 
 dependencies {
@@ -239,7 +256,8 @@ dependencies {
 jar {
     manifest {
         attributes([
-                'MixinConfigs': 'dragonminez_overhaul.mixins.json'
+                'MixinConfigs': 'dragonminez_overhaul.mixins.json,'
+                        + 'dragonminez_overhaul.compat.mixins.json'
         ])
     }
 }

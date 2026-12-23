@@ -27,8 +27,13 @@ import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
  */
 public final class WishOwner {
 
-    /** The persistent-data key the claim is stored under. */
-    static final String TAG = "dragonminez_overhaul_wish_owner";
+    /**
+     * The persistent-data key the claim is stored under. Public so the
+     * gametest harness can write the same claim the summon path writes
+     * once an identity resolves (its players never join the player list,
+     * so the live claim path has nothing to vouch for).
+     */
+    public static final String TAG = "dragonminez_overhaul_wish_owner";
 
     /** The message key a stale claim answers with. */
     private static final String PENDING_KEY =

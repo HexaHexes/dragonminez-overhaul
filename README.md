@@ -51,9 +51,71 @@ realms to work on its own.
 | Required | DragonMine Z | The mod this addon extends (1.20.1-2.2.1 pack build) |
 | Optional | DMZ Sparking | Overlapping features are replaced by this mod where both exist |
 | Optional | Xaero's Minimap and World Map | Quest markers, route hops and radar balls pin transient gold waypoints on the maps |
+| Optional | Better Dragon Balls | Its wish menu hears the cooldown verdict when the session opens; the spend rules work with or without it |
 
 JourneyMap is not supported: the pack ships no JourneyMap jar, so the map
 surface is Xaero's. If a pack ever adds JourneyMap, a bridge can follow.
+
+## Compat layers
+
+The integrations with the other DragonMine Z mods ship as small, gated
+mixin sets (charter issue #36 step 4). A layer that targets a mod a target
+does not ship is documented here and stays off: no mixins into absent
+classes, no boot output, no crash.
+
+### Better Dragon Balls - live where it ships
+
+`DragonMineZ-Better-Dragon-Balls-1.2.0.jar` sits in the pack's gate server
+today (absent from the public server and the client). When BDB is on the
+classpath, `dragonminez_overhaul.compat.mixins.json` applies its set
+through `BdbCompatPlugin`, which probes BDB's `WishMenuBinding` class by
+name: BDB absent means every mixin in the set is skipped and the boot is
+byte-quiet (a CI check greps the boot log to enforce this); BDB present
+means the set applies and every apply logs one `compat mixin applied`
+line - the boot-log evidence for the gate proof.
+
+The spend rules themselves need no BDB mixin: the wish guard's deferred
+commit spends exactly one cooldown per confirmed session (one packet
+carries every pick of a three-wish Porunga session), and a selection BDB
+rejects - menu mismatch, eligibility, inventory space, reservation - leaves
+the grant body before its grant point, spending nothing. The mixin the
+layer ships surfaces that same verdict when BDB's wish session opens, so a
+blocked player hears it at menu-open instead of after picking and
+confirming.
+
+Verified against BDB 1.2.0. If the pack ever bumps BDB: the gate probes the
+target class by name, so a renamed class keeps the layer off (one warning
+in the boot log), while a reshaped method fails the boot loudly by design.
+Before shipping a bump, boot the gate server with the new pair and check
+the apply lines in its log, plus the two wish-session gametests.
+
+### Disabled layers (absent from every pack target)
+
+These provider mods ship in no target this mod builds for, so their
+layers are decisions rather than mixins:
+
+- **Dragon Block Noea** (`noeabosses`): the source mod's Noea wish paths
+  stay unabsorbed. Re-enable checklist: add the jar to the pack, write the
+  gated set against Noea's real wish flow (the `mixin/compat` config +
+  plugin pattern), pin its file id in the build script the way DMZ's is,
+  and carry the junit + gametest proofs the other layers have.
+- **DMZ Plus** (`dmzplus`): the SUPER set's provider-gated answer is the
+  live behaviour - `/dragonball cooldown ...` reports that no Super
+  provider ships. Re-enable checklist: wire the provider probe the way the
+  character-slot integration did (issue #53) and re-verify the SUPER knob
+  end to end.
+- **DMZ Ultra** (`dmzultra`): Ultra's space-set wishes are out of scope.
+  Re-enable checklist: catalogue the sets Ultra adds, re-check the identity
+  suffix shapes against its real classes, then follow the same gated-set
+  pattern.
+- **DMZ Characters Plus** is already integrated the API-only way (issue
+  #53) - no mixins into it, so `personalCooldownScope` works wherever the
+  mod ships and degrades to the account path where it does not.
+
+### Curios
+
+Curios is present in the pack but this mod uses none of it: no probes, no
+integration.
 
 ## Knobs
 

@@ -7,17 +7,14 @@ import java.util.function.Supplier;
 import com.dragonminez.common.dragonball.DragonDefinition;
 import com.dragonminez.common.init.entities.dragon.DragonWishEntity;
 import com.dragonminez.common.network.C2S.GrantWishC2S;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.NetworkEvent;
-import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.BallSet;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CharacterIdentity;
-import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownKeys;
-import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.CooldownText;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishDecision;
+import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishFeedback;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishOwner;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.WishTicket;
 import org.spongepowered.asm.mixin.Final;
@@ -99,12 +96,19 @@ public abstract class GrantWishGuardMixin {
      * committing the ticket, keeping DMZ's own order of operations. Only the
      * true transition is held back; a false write passes through untouched.
      *
+     * <p>{@code require = 0} because this redirect races the absorbed
+     * source mod's own redirect on the same invoke while that mod is still
+     * deployed (issue #40): Mixin conflict-skips the loser, and a skipped
+     * redirect succeeds zero times - {@code allow} would not save it, only
+     * a zero minimum does. The gametest wish-session tests are the proof
+     * that the redirect applies where it must (docs/mixin-rules.md rule 7).</p>
+     *
      * @param dragon the dragon the call was made on
      * @param granted the flag value DMZ wrote
      */
     @Redirect(method = "*", at = @At(value = "INVOKE",
         target = "Lcom/dragonminez/common/init/entities/dragon/DragonWishEntity;setGrantedWish(Z)V"),
-        allow = 1, remap = false)
+        require = 0, remap = false)
     private void overhaul$deferCommit(DragonWishEntity dragon, boolean granted) {
         if (granted) {
             this.overhaul$granted = dragon;
@@ -154,7 +158,7 @@ public abstract class GrantWishGuardMixin {
             decision = service.checkWish(set, pinned.get().uuid(), pinned.get().suffix());
         }
         if (decision.pending() || decision.blocked()) {
-            this.overhaul$reject(sender, set, decision);
+            WishFeedback.send(sender, set, decision);
             return;
         }
 
@@ -164,20 +168,6 @@ public abstract class GrantWishGuardMixin {
             this.overhaul$granted.setGrantedWish(true);
             service.commitWish(this.overhaul$ticket);
         }
-    }
-
-    @Unique
-    private void overhaul$reject(ServerPlayer sender, BallSet set, WishDecision decision) {
-        if (!OverhaulConfig.showCooldownMessage()) {
-            return;
-        }
-        if (decision.pending()) {
-            sender.sendSystemMessage(Component.translatable(CooldownKeys.PENDING));
-            return;
-        }
-        sender.sendSystemMessage(Component.translatable(
-                CooldownKeys.blocked(set),
-                CooldownText.format(decision.remainingMillis())));
     }
 }
 //?}
