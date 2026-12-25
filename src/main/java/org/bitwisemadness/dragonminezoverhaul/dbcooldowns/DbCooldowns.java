@@ -185,9 +185,13 @@ public final class DbCooldowns {
         data.begin(ticket.key(), wallClock.getAsLong(),
                 data.duration(ticket.set(), ticket.set().durationMillis()));
         access.flush();
+        DormantSync.syncAll();
     }
 
-    /** Server tick: bank playtime, then flush a dirty store now and then. */
+    /**
+     * Server tick: bank playtime, flush a dirty store now and then, and
+     * keep the dormant visual's clocks fresh on the periodic heartbeat.
+     */
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -198,12 +202,16 @@ public final class DbCooldowns {
         if (ticks % FLUSH_INTERVAL_TICKS == 0 && data != null && data.isDirty()) {
             access.flush();
         }
+        if (ticks % Math.max(1, OverhaulConfig.dbSyncIntervalTicks()) == 0) {
+            DormantSync.syncAll();
+        }
     }
 
     /** Joins: the account starts counting from the next span. */
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             playtime.login(player.getUUID());
+            DormantSync.sync(player);
         }
     }
 
@@ -258,6 +266,7 @@ public final class DbCooldowns {
         String key = data.key(set, player, identity(), profiles);
         data.begin(key, wallClock.getAsLong(), millis);
         access.flush();
+        DormantSync.syncAll();
     }
 
     /**
@@ -300,6 +309,7 @@ public final class DbCooldowns {
         }
         data.setDuration(set, millis);
         access.flush();
+        DormantSync.syncAll();
     }
 
     /**
@@ -321,6 +331,7 @@ public final class DbCooldowns {
             data.clear(set.key + ":" + player);
         }
         access.flush();
+        DormantSync.syncAll();
     }
 
     /**
@@ -339,6 +350,7 @@ public final class DbCooldowns {
             data.clear(set.key + ":" + player);
         }
         access.flush();
+        DormantSync.syncAll();
     }
 
     /**
@@ -352,6 +364,7 @@ public final class DbCooldowns {
         }
         data.clearAll();
         access.flush();
+        DormantSync.syncAll();
     }
 
     /** @return the persisted ownership scope, personal before a store exists */
@@ -379,6 +392,7 @@ public final class DbCooldowns {
         }
         data.setScope(scope, wallClock.getAsLong());
         access.flush();
+        DormantSync.syncAll();
     }
 
     /**
@@ -394,6 +408,7 @@ public final class DbCooldowns {
         }
         data.setTimeMode(mode, wallClock.getAsLong());
         access.flush();
+        DormantSync.syncAll();
     }
 }
 //?}

@@ -61,6 +61,8 @@ public final class OverhaulConfig {
     // defaults are the source mod's shipped values; the scope knob is stored as
     // its name so this package stays free of feature-package imports.
     private static final ForgeConfigSpec.BooleanValue DB_COOLDOWNS_ENABLED;
+    private static final ForgeConfigSpec.BooleanValue DB_DORMANT_VISUAL;
+    private static final ForgeConfigSpec.IntValue DB_SYNC_INTERVAL_TICKS;
     private static final ForgeConfigSpec.IntValue DB_EARTH_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_NAMEK_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_SUPER_COOLDOWN_HOURS;
@@ -233,6 +235,16 @@ public final class OverhaulConfig {
         DB_SHOW_COOLDOWN_MESSAGE = builder
                 .comment("Tell the player how long is left when a wish is blocked.")
                 .define("showCooldownMessage", true);
+        DB_DORMANT_VISUAL = builder
+                .comment("While a player's cooldown runs, that player sees the",
+                        "set's dragon balls as dormant stone. Other players see",
+                        "them normally; the visual is advisory only (issue #49).")
+                .define("dormantVisual", true);
+        DB_SYNC_INTERVAL_TICKS = builder
+                .comment("Server ticks between wish-cooldown clock syncs while",
+                        "any cooldown runs; the client counts down between",
+                        "syncs. Login and every timer change sync at once.")
+                .defineInRange("syncIntervalTicks", 100, 20, 1200);
         DB_PERSONAL_COOLDOWN_SCOPE = builder
                 .comment("Which account a personal timer belongs to: AUTO, ACCOUNT",
                         "or CHARACTER. The pack ships neither character-profile",
@@ -578,6 +590,19 @@ public final class OverhaulConfig {
     /** @return whether a blocked wish tells the player the time left */
     public static boolean showCooldownMessage() {
         return !SPEC.isLoaded() || DB_SHOW_COOLDOWN_MESSAGE.get();
+    }
+
+    /**
+     * @return whether the viewer's dormant ball visual runs (issue #49);
+     *     off sends no sync packets and the render branch answers false
+     */
+    public static boolean dormantVisual() {
+        return !SPEC.isLoaded() || DB_DORMANT_VISUAL.get();
+    }
+
+    /** @return server ticks between the wish-cooldown clock syncs */
+    public static int dbSyncIntervalTicks() {
+        return SPEC.isLoaded() ? DB_SYNC_INTERVAL_TICKS.get() : 100;
     }
 
     /**
