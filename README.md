@@ -26,10 +26,13 @@ them where our other addons need a foundation.
 - **Wish cooldowns**: after a dragon grants a wish, that ball set's timer
   runs (Earth 24h, Namek 48h, Super 72h by default, each with its own
   knob). While it runs, the dragon refuses the wish and an assembled altar
-  refuses to summon, both telling you how long is left. Timers run on
-  wall-clock or playtime, per account or shared server-wide - and with
-  DMZ Characters Plus installed, the `personalCooldownScope` knob keys
-  each character slot to its own timer or keeps one timer across them.
+  refuses to summon, both telling you how long is left - and the set's
+  placed balls look dormant to you alone, while anyone without an active
+  cooldown sees them normally (owner-directed addition; Sparking's stone
+  look where Sparking ships it). Timers run on wall-clock or playtime, per
+  account or shared server-wide - and with DMZ Characters Plus installed,
+  the `personalCooldownScope` knob keys each character slot to its own
+  timer or keeps one timer across them.
 - **Quest markers**: an arrow on your HUD points at the tracked quest's
   next objective - structure, biome, dimension entry, coordinates, the
   NPC to talk to, the escort destination or the enemy to defeat - with
@@ -162,6 +165,8 @@ waypoints pin.
 | `dbCooldowns.namekCooldownHours` | 48 | Namek set cooldown in hours (0..87600 = 0..3650 days) |
 | `dbCooldowns.superCooldownHours` | 72 | Super set cooldown in hours (0..87600 = 0..3650 days) |
 | `dbCooldowns.showCooldownMessage` | true | Tell the player how long is left when a wish is blocked |
+| `dbCooldowns.dormantVisual` | true | While a player's cooldown runs, that player sees the set's balls as dormant stone (Sparking's stone look where Sparking ships it); other players see them normally - advisory only, the wish is still refused by the server |
+| `dbCooldowns.syncIntervalTicks` | 100 | Server ticks between the cooldown clock syncs that keep the dormant visual fresh; login and every timer change sync at once |
 | `dbCooldowns.personalCooldownScope` | AUTO | `AUTO`, `ACCOUNT` or `CHARACTER`: which account a personal timer belongs to; the pack ships no character provider, so every value resolves to the account path |
 
 ## Commands

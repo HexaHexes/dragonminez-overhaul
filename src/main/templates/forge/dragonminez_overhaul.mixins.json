@@ -7,6 +7,8 @@
   "refmap": "dragonminez_overhaul.mixins.refmap.json",
   "client": [
     "client.CombatFlightHandlerAccessor",
+    "client.DormantBallHaloMixin",
+    "client.DormantBallTextureMixin",
     "client.MovementNodeSpeedLimitMixin",
     "client.ScaledScreenInvoker",
     "client.StatisticsStrikeRowFrameMixin",
