@@ -31,6 +31,13 @@
      cannot attribute, so buffer writes read as pure. Chaining the fluent
      calls does not clear it (the tail call is still reported).
 
+  5. FE_FLOATING_POINT_EQUALITY in the battle power curve maths (#43):
+     logRatio's exact `ratio != 1` branch is the absorbed source's own
+     decision, pinned from its bytecode (`dcmpl; ifeq`): when the ratio is
+     exactly 1 it reads the difference of logs instead of the log of the
+     ratio. An epsilon would route values through a different branch than
+     the source and so change results.
+
   Scope rule: these patterns only, and each entry needs an issue-first
   decision - this file must never become a dumping ground. Everything else
   (PA_PUBLIC_PRIMITIVE_ATTRIBUTE, MS_PKGPROTECT, MS_MUTABLE_COLLECTION*, and
@@ -51,5 +58,9 @@
     <Match>
         <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
         <Class name="~org\.bitwisemadness\..*\.(network|net)\..*"/>
+    </Match>
+    <Match>
+        <Bug pattern="FE_FLOATING_POINT_EQUALITY"/>
+        <Class name="org.bitwisemadness.dragonminezoverhaul.battlePowerTp.BattlePowerSettings"/>
     </Match>
 </FindBugsFilter>

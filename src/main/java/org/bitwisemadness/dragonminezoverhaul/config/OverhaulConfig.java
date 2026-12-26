@@ -63,6 +63,21 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.BooleanValue DB_COOLDOWNS_ENABLED;
     private static final ForgeConfigSpec.BooleanValue DB_DORMANT_VISUAL;
     private static final ForgeConfigSpec.IntValue DB_SYNC_INTERVAL_TICKS;
+
+    // Battle power TP scaling (charter issue #42): TP gains scale with
+    // battle power through three configured anchors. Behaviour absorbed
+    // clean-room from the Battle Power TP Multiplier's shipped bytecode.
+    private static final ForgeConfigSpec.BooleanValue BP_ENABLED;
+    private static final ForgeConfigSpec.ConfigValue<String> BP_SOURCE;
+    private static final ForgeConfigSpec.ConfigValue<String> BP_CURVE;
+    private static final ForgeConfigSpec.ConfigValue<String> BP_STACKING;
+    private static final ForgeConfigSpec.DoubleValue BP_LOW_ANCHOR_BP;
+    private static final ForgeConfigSpec.DoubleValue BP_LOW_ANCHOR_MULT;
+    private static final ForgeConfigSpec.DoubleValue BP_MID_ANCHOR_BP;
+    private static final ForgeConfigSpec.DoubleValue BP_MID_ANCHOR_MULT;
+    private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_BP;
+    private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_MULT;
+    private static final ForgeConfigSpec.DoubleValue BP_MAX_MULTIPLIER;
     private static final ForgeConfigSpec.IntValue DB_EARTH_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_NAMEK_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_SUPER_COOLDOWN_HOURS;
@@ -254,6 +269,74 @@ public final class OverhaulConfig {
                         value -> value instanceof String name
                                 && ("AUTO".equals(name) || "ACCOUNT".equals(name)
                                         || "CHARACTER".equals(name)));
+        builder.pop();
+
+        builder.comment("Battle power TP scaling (charter issue #42).",
+                "Scales TP gains by battle power through three anchors;")
+                .push("battlePowerTp");
+        BP_ENABLED = builder
+                .comment("Master switch: false keeps DragonMineZ's stock TP",
+                        "awards - the scaling factor stays 1.0 everywhere.")
+                .define("enabled", true);
+        BP_SOURCE = builder
+                .comment("Which battle power scales the run: BASE_FORM (the",
+                        "underlying strength, transformations excluded) or",
+                        "CURRENT_FORM (the worn form counts). The absorbed",
+                        "mod's `transformations off|on` command sets exactly",
+                        "this - pinned from its bytecode, no separate toggle.")
+                .define("source", "BASE_FORM",
+                        value -> value instanceof String name
+                                && ("BASE_FORM".equals(name)
+                                        || "CURRENT_FORM".equals(name)));
+        BP_CURVE = builder
+                .comment("The battle-power-to-multiplier mapping:",
+                        "PROGRESSIVE_POWER (curved through the anchors) or",
+                        "LEGACY_LINEAR (one multiplier per million BP).")
+                .define("curve", "PROGRESSIVE_POWER",
+                        value -> value instanceof String name
+                                && ("PROGRESSIVE_POWER".equals(name)
+                                        || "LEGACY_LINEAR".equals(name)));
+        BP_STACKING = builder
+                .comment("How two multipliers fold into one: ADDITIVE (the",
+                        "base counts once) or MULTIPLICATIVE (they compound).")
+                .define("stacking", "ADDITIVE",
+                        value -> value instanceof String name
+                                && ("ADDITIVE".equals(name)
+                                        || "MULTIPLICATIVE".equals(name)));
+        BP_LOW_ANCHOR_BP = builder
+                .comment("The low anchor: battle power that earns exactly the",
+                        "low multiplier. Below it the multiplier scales in",
+                        "linearly from 1.")
+                .defineInRange("lowAnchorBattlePower", 1000.0D, 0.0D,
+                        Double.MAX_VALUE);
+        BP_LOW_ANCHOR_MULT = builder
+                .comment("The low anchor's multiplier (must exceed 1).")
+                .defineInRange("lowAnchorMultiplier", 1.1D, 1.0D,
+                        Double.MAX_VALUE);
+        BP_MID_ANCHOR_BP = builder
+                .comment("The mid anchor: battle power that earns exactly the",
+                        "mid multiplier (must sit above the low anchor).")
+                .defineInRange("midAnchorBattlePower", 10_000.0D, 0.0D,
+                        Double.MAX_VALUE);
+        BP_MID_ANCHOR_MULT = builder
+                .comment("The mid anchor's multiplier (must exceed the low",
+                        "anchor's).")
+                .defineInRange("midAnchorMultiplier", 1.25D, 1.0D,
+                        Double.MAX_VALUE);
+        BP_TARGET_ANCHOR_BP = builder
+                .comment("The target anchor: battle power that earns exactly",
+                        "the target multiplier (must sit above the mid).")
+                .defineInRange("targetBattlePower", 1.0E9D, 0.0D,
+                        Double.MAX_VALUE);
+        BP_TARGET_ANCHOR_MULT = builder
+                .comment("The target anchor's multiplier (must exceed the",
+                        "mid anchor's).")
+                .defineInRange("targetMultiplier", 100.0D, 1.0D,
+                        Double.MAX_VALUE);
+        BP_MAX_MULTIPLIER = builder
+                .comment("Hard ceiling on the multiplier; 0 = unlimited.")
+                .defineInRange("maxBattlePowerMultiplier", 0.0D, 0.0D,
+                        Double.MAX_VALUE);
         builder.pop();
 
         builder.comment("Quest markers (charter issue #28, step 1).",
@@ -603,6 +686,64 @@ public final class OverhaulConfig {
     /** @return server ticks between the wish-cooldown clock syncs */
     public static int dbSyncIntervalTicks() {
         return SPEC.isLoaded() ? DB_SYNC_INTERVAL_TICKS.get() : 100;
+    }
+
+    /**
+     * @return whether the battle power TP scaling runs at all (charter
+     *     issue #42); false keeps DragonMineZ's stock TP awards
+     */
+    public static boolean battlePowerTpEnabled() {
+        return !SPEC.isLoaded() || BP_ENABLED.get();
+    }
+
+    /** @return the configured source name (BASE_FORM or CURRENT_FORM) */
+    public static String battlePowerSource() {
+        return SPEC.isLoaded() ? BP_SOURCE.get() : "BASE_FORM";
+    }
+
+    /** @return the configured curve name (PROGRESSIVE_POWER or LEGACY_LINEAR) */
+    public static String battlePowerCurve() {
+        return SPEC.isLoaded() ? BP_CURVE.get() : "PROGRESSIVE_POWER";
+    }
+
+    /** @return the configured stacking name (ADDITIVE or MULTIPLICATIVE) */
+    public static String battlePowerStacking() {
+        return SPEC.isLoaded() ? BP_STACKING.get() : "ADDITIVE";
+    }
+
+    /** @return the low anchor's battle power */
+    public static double bpLowAnchorBattlePower() {
+        return SPEC.isLoaded() ? BP_LOW_ANCHOR_BP.get() : 1000.0D;
+    }
+
+    /** @return the low anchor's multiplier */
+    public static double bpLowAnchorMultiplier() {
+        return SPEC.isLoaded() ? BP_LOW_ANCHOR_MULT.get() : 1.1D;
+    }
+
+    /** @return the mid anchor's battle power */
+    public static double bpMidAnchorBattlePower() {
+        return SPEC.isLoaded() ? BP_MID_ANCHOR_BP.get() : 10_000.0D;
+    }
+
+    /** @return the mid anchor's multiplier */
+    public static double bpMidAnchorMultiplier() {
+        return SPEC.isLoaded() ? BP_MID_ANCHOR_MULT.get() : 1.25D;
+    }
+
+    /** @return the target anchor's battle power */
+    public static double bpTargetAnchorBattlePower() {
+        return SPEC.isLoaded() ? BP_TARGET_ANCHOR_BP.get() : 1.0E9D;
+    }
+
+    /** @return the target anchor's multiplier */
+    public static double bpTargetAnchorMultiplier() {
+        return SPEC.isLoaded() ? BP_TARGET_ANCHOR_MULT.get() : 100.0D;
+    }
+
+    /** @return the hard multiplier ceiling, or 0 for unlimited */
+    public static double bpMaxMultiplier() {
+        return SPEC.isLoaded() ? BP_MAX_MULTIPLIER.get() : 0.0D;
     }
 
     /**

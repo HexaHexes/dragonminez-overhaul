@@ -41,6 +41,13 @@ them where our other addons need a foundation.
   and DMZ Radar Waypoints: with this mod installed, remove both source
   mods.
 
+- **Battle power TP scaling** (in progress, charter issue #42): TP gains
+  scale with battle power through three configured anchors - a power curve
+  in log space between them, the exponent derived from the anchor pair
+  rather than configured. Invalid anchors fall back to the balanced
+  defaults and say so once; the cap clamps when set. The maths and the
+  config landed first (issue #43); the award pipeline follows.
+
 `dragonminez-cultivation` (realms, meditation, alchemy) builds on this mod's
 stat surface - that dependency points one way, and this mod never needs
 realms to work on its own.
@@ -167,6 +174,17 @@ waypoints pin.
 | `dbCooldowns.showCooldownMessage` | true | Tell the player how long is left when a wish is blocked |
 | `dbCooldowns.dormantVisual` | true | While a player's cooldown runs, that player sees the set's balls as dormant stone (Sparking's stone look where Sparking ships it); other players see them normally - advisory only, the wish is still refused by the server |
 | `dbCooldowns.syncIntervalTicks` | 100 | Server ticks between the cooldown clock syncs that keep the dormant visual fresh; login and every timer change sync at once |
+| `battlePowerTp.enabled` | true | Master switch for the battle power TP scaling; false keeps DragonMineZ's stock TP awards (the factor stays 1.0 everywhere) |
+| `battlePowerTp.source` | BASE_FORM | Which battle power scales the run: `BASE_FORM` (the underlying strength, transformations excluded) or `CURRENT_FORM` (the worn form counts) - the absorbed mod's `transformations off\|on` command sets exactly this |
+| `battlePowerTp.curve` | PROGRESSIVE_POWER | The battle-power-to-multiplier mapping: `PROGRESSIVE_POWER` (curved through the anchors below) or `LEGACY_LINEAR` (one multiplier per million BP) |
+| `battlePowerTp.stacking` | ADDITIVE | How two multipliers fold into one: `ADDITIVE` (the base counts once) or `MULTIPLICATIVE` (they compound) |
+| `battlePowerTp.lowAnchorBattlePower` | 1000.0 | The low anchor: battle power that earns exactly the low multiplier; below it the multiplier scales in linearly from 1 |
+| `battlePowerTp.lowAnchorMultiplier` | 1.1 | The low anchor's multiplier (must exceed 1) |
+| `battlePowerTp.midAnchorBattlePower` | 10000.0 | The mid anchor's battle power (must sit above the low anchor) |
+| `battlePowerTp.midAnchorMultiplier` | 1.25 | The mid anchor's multiplier (must exceed the low anchor's) |
+| `battlePowerTp.targetBattlePower` | 1.0E9 | The target anchor's battle power (must sit above the mid anchor) |
+| `battlePowerTp.targetMultiplier` | 100.0 | The target anchor's multiplier (must exceed the mid anchor's) |
+| `battlePowerTp.maxBattlePowerMultiplier` | 0 | Hard ceiling on the multiplier; 0 = unlimited |
 
 Timers persist under this mod's own storage name. On the first boot after
 the Better Dragon Ball Cooldowns jar leaves the pack, its cooldown file
