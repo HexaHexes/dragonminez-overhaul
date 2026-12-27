@@ -23,10 +23,13 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  * <p>The probe is the class file the compat mixins target, answered by a
  * resource lookup on this plugin's own loader - a presence check that
  * never defines the class (a defined mixin target dies with
- * {@code MixinTargetAlreadyLoadedException}). When BDB ships but no
- * longer carries that class, the layer stays off and a single warning
- * says so - the mixin-rules rule that a compat layer must never fail a
- * boot or disappear without a trace.</p>
+ * {@code MixinTargetAlreadyLoadedException}). The config carries two
+ * gated subsets, routed by mixin name: the BDB set probes BDB's
+ * {@code WishMenuBinding}, the Sparking set probes Sparking's
+ * {@code StatsTexts}. When a mod ships but no longer carries its probe
+ * class, that subset stays off and a single warning says so - the
+ * mixin-rules rule that a compat layer must never fail a boot or
+ * disappear without a trace.</p>
  */
 public final class BdbCompatPlugin implements IMixinConfigPlugin {
 
@@ -34,8 +37,15 @@ public final class BdbCompatPlugin implements IMixinConfigPlugin {
     public static final String PROBE_CLASS =
             "de.batuhan.dmzbetterballs.custom.WishMenuBinding";
 
+    /** The Sparking class its compat subset targets; the second probe. */
+    public static final String SPARKING_PROBE_CLASS =
+            "com.yami.dmzsparking.client.menu.frame.StatsTexts";
+
     /** BDB's mod id, for the installed-but-unreadable warning only. */
     private static final String BDB_MOD_ID = "dmzbetterdragonballs";
+
+    /** Sparking's mod id, for the installed-but-unreadable warning only. */
+    private static final String SPARKING_MOD_ID = "dmzsparking";
 
     private static final Logger LOG = LoggerFactory.getLogger("dragonminez_overhaul");
 
@@ -77,16 +87,17 @@ public final class BdbCompatPlugin implements IMixinConfigPlugin {
     }
 
     /**
-     * Whether Forge's loading mod list has discovered BDB - the second
-     * half of the warning's condition, kept out of the probe so the
-     * probe itself stays a pure classpath question.
+     * Whether Forge's loading mod list has discovered the given mod - the
+     * second half of the warning's condition, kept out of the probe so
+     * the probe itself stays a pure classpath question.
      *
-     * @return true only when the loading mod list names BDB's mod id
+     * @param modId the mod id to look for
+     * @return true only when the loading mod list names the mod
      */
-    private static boolean bdbDiscovered() {
+    private static boolean discovered(String modId) {
         try {
             return net.minecraftforge.fml.loading.FMLLoader.getLoadingModList()
-                    .getModFileById(BDB_MOD_ID) != null;
+                    .getModFileById(modId) != null;
         } catch (Throwable unavailable) {
             // No loading mod list to consult (very early boot, or a bare
             // classpath such as the unit suite): treat as not discovered.
@@ -106,12 +117,15 @@ public final class BdbCompatPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        boolean apply = this.present.test(PROBE_CLASS);
-        if (!apply && !this.warned && bdbDiscovered()) {
+        boolean sparking = mixinClassName.contains(".compat.sparking.");
+        String probeClass = sparking ? SPARKING_PROBE_CLASS : PROBE_CLASS;
+        String modId = sparking ? SPARKING_MOD_ID : BDB_MOD_ID;
+        boolean apply = this.present.test(probeClass);
+        if (!apply && !this.warned && discovered(modId)) {
             this.warned = true;
-            LOG.warn("Better Dragon Balls ({}) is installed but its {} class"
-                            + " is unavailable; the {} compat layer stays off",
-                    BDB_MOD_ID, PROBE_CLASS, "dragonminez_overhaul");
+            LOG.warn("{} ({}) is installed but its {} class is unavailable;"
+                            + " the {} compat layer stays off",
+                    modId, modId, probeClass, "dragonminez_overhaul");
         }
         return apply;
     }

@@ -9,6 +9,10 @@
   "mixins": [
     "bdb.WishMenuNoticeMixin"
   ],
+  "client": [
+    "sparking.StatsPageFactorMixin",
+    "sparking.StatsTextsFactorMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

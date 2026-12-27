@@ -53,6 +53,9 @@ public final class OverhaulNetwork {
         CHANNEL.registerMessage(packetId++, CooldownSyncS2C.class,
                 CooldownSyncS2C::encode, CooldownSyncS2C::decode,
                 CooldownSyncS2C::handle);
+        CHANNEL.registerMessage(packetId++, BpSnapshotS2C.class,
+                BpSnapshotS2C::encode, BpSnapshotS2C::decode,
+                BpSnapshotS2C::handle);
     }
 }
 //?}

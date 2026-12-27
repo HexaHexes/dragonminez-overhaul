@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
+import org.bitwisemadness.dragonminezoverhaul.battlePowerTp.BpView;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 
 /**
@@ -212,6 +213,7 @@ public final class DbCooldowns {
         if (event.getEntity() instanceof ServerPlayer player) {
             playtime.login(player.getUUID());
             DormantSync.sync(player);
+            BpView.send(player);
         }
     }
 
