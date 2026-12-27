@@ -11,20 +11,22 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Rewrites DragonMineZ's TP award at its single grant point (charter
- * issue #42, step 2): the raw input is captured at the head of
- * {@code calculateTPGain(int, TpSource)}, and at the return the native
- * result is rewritten through {@link TpAwardScaling#scale} - the
- * battle-power factor folded in per the configured stacking.
+ * Rewrites DragonMineZ's TP awards with the battle-power factor (charter
+ * issue #42, step 2; funnel coverage issue #70): one inject per entry
+ * point, each rewriting the native result through
+ * {@link TpAwardScaling#scale}. The event path enters at
+ * {@code calculateTPGain(int, TpSource)} - raw input captured at its
+ * head, riding a thread-local because {@code StatsData} is a long-lived
+ * capability, not a per-call packet. The six pre-boosted funnels skip
+ * that method entirely and enter at {@code applyTpBoosts(TpSource, int)}'s
+ * adjusted return, where the raw input is the method parameter itself.
  *
  * <p>This is an <em>inject</em>, never a redirect: cultivation's reflow
  * mixin owns the redirect on the inner {@code getTpSourceMultiplier}
- * call inside this very method (A40.1), and two redirects on one call
- * site collide. Composition falls out of the coexistence - with
- * cultivation on, the native result already reads its neutral reflow
- * value, so our fold lands on {@code raw x combine(1, B)} exactly. The
- * raw input rides a thread-local because {@code StatsData} is a
- * long-lived capability object, not a per-call packet.</p>
+ * calls inside both methods (A40.1), and two redirects on one call site
+ * collide. Composition falls out of the coexistence - with cultivation
+ * on, the native result already reads its neutral reflow value, so our
+ * fold lands on {@code raw x combine(1, B)} exactly.</p>
  */
 @Mixin(value = StatsData.class, remap = false)
 public abstract class TpGainScalingMixin {
@@ -68,6 +70,29 @@ public abstract class TpGainScalingMixin {
         StatsData self = (StatsData) (Object) this;
         int adjusted = TpAwardScaling.scale(captured[0],
                 cir.getReturnValueI(), source, self);
+        if (adjusted != cir.getReturnValueI()) {
+            cir.setReturnValue(adjusted);
+        }
+    }
+
+    /**
+     * Rewrites the boosted funnel gain (issue #70): hit, kill, craft,
+     * mine, passive and travel all post a pre-boosted event that skips
+     * {@code calculateTPGain}, so this return is their only grant point.
+     * Ordinal 0 - the non-positive passthrough - stays untouched.
+     *
+     * @param source which of the eight sources the gain came from
+     * @param gain the raw funnel input (the body never reassigns it)
+     * @param cir the callback (the adjusted gain)
+     */
+    @Inject(method = "applyTpBoosts(Lcom/dragonminez/common/config/"
+            + "TpSource;I)I", at = @At(value = "RETURN", ordinal = 1),
+            cancellable = true, remap = false)
+    private void overhaul$scaleBoost(TpSource source, int gain,
+            CallbackInfoReturnable<Integer> cir) {
+        StatsData self = (StatsData) (Object) this;
+        int adjusted = TpAwardScaling.scale(gain, cir.getReturnValueI(),
+                source, self);
         if (adjusted != cir.getReturnValueI()) {
             cir.setReturnValue(adjusted);
         }
