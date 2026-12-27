@@ -24,7 +24,8 @@
     "speed.EmptyAttackSprintGraceMixin",
     "speed.KiAttackSpeedMixin",
     "dbcooldowns.DragonBallUseGuardMixin",
-    "dbcooldowns.GrantWishGuardMixin"
+    "dbcooldowns.GrantWishGuardMixin",
+    "TpGainScalingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
