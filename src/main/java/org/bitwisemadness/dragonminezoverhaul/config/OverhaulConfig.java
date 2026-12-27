@@ -78,6 +78,15 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_BP;
     private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_MULT;
     private static final ForgeConfigSpec.DoubleValue BP_MAX_MULTIPLIER;
+
+    // Balance fixes: behaviour absorbed clean-room from the Battle Power
+    // TP Multiplier's shipped bytecode (charter issue #42).
+    private static final ForgeConfigSpec.BooleanValue BF_ENABLED;
+    private static final ForgeConfigSpec.IntValue BF_REFERENCE_LEVEL;
+    private static final ForgeConfigSpec.BooleanValue BF_GRAVITY;
+    private static final ForgeConfigSpec.BooleanValue BF_PROGRESSION;
+    private static final ForgeConfigSpec.BooleanValue BF_DEFENSE;
+    private static final ForgeConfigSpec.BooleanValue BF_TP_COST;
     private static final ForgeConfigSpec.IntValue DB_EARTH_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_NAMEK_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_SUPER_COOLDOWN_HOURS;
@@ -337,6 +346,42 @@ public final class OverhaulConfig {
                 .comment("Hard ceiling on the multiplier; 0 = unlimited.")
                 .defineInRange("maxBattlePowerMultiplier", 0.0D, 0.0D,
                         Double.MAX_VALUE);
+        builder.pop();
+
+        builder.comment("High-level balance fixes (charter issue #42).",
+                "Decouple selected formulas from DragonMineZ's actual",
+                "maxValue via the balance reference level - reference",
+                "only, never changes DragonMineZ's real level/stat cap.")
+                .push("balanceFixes");
+        BF_ENABLED = builder
+                .comment("Master switch: false keeps every formula on",
+                        "DragonMineZ's stock maths.")
+                .define("enabled", true);
+        BF_REFERENCE_LEVEL = builder
+                .comment("Balance reference only. Does not change",
+                        "DragonMineZ's actual level/stat cap. The shipped",
+                        "default is the largest value whose six-stat total",
+                        "stays inside int range.")
+                .defineInRange("balanceReferenceLevel", 357913941, 1000,
+                        357913941);
+        BF_GRAVITY = builder
+                .comment("Machine limit reads through the balance reference.")
+                .define("fixGravityScaling", true);
+        BF_PROGRESSION = builder
+                .comment("Continue the TP-cost-based progression ratio",
+                        "beyond the balance reference. Disabling this turns",
+                        "off the continued progression override; TP-cost",
+                        "reference scaling is controlled separately by",
+                        "fixTpCostScaling.")
+                .define("fixProgressionScaling", true);
+        BF_DEFENSE = builder
+                .comment("Use the reference for the defense-reduction",
+                        "denominator, not the actual defense stat.")
+                .define("fixDefenseScaling", true);
+        BF_TP_COST = builder
+                .comment("Use the reference for the native TP cost curve's",
+                        "5% knee. Purchase caps remain actual caps.")
+                .define("fixTpCostScaling", true);
         builder.pop();
 
         builder.comment("Quest markers (charter issue #28, step 1).",
@@ -744,6 +789,44 @@ public final class OverhaulConfig {
     /** @return the hard multiplier ceiling, or 0 for unlimited */
     public static double bpMaxMultiplier() {
         return SPEC.isLoaded() ? BP_MAX_MULTIPLIER.get() : 0.0D;
+    }
+
+    /**
+     * @return whether the balance-fix suite runs at all (charter issue
+     *     #42); false keeps every formula on DragonMineZ's stock maths
+     */
+    public static boolean balanceFixesEnabled() {
+        return !SPEC.isLoaded() || BF_ENABLED.get();
+    }
+
+    /**
+     * The balance reference level: reference only - never changes
+     * DragonMineZ's actual level/stat cap.
+     *
+     * @return the per-stat reference level
+     */
+    public static int balanceReferenceLevel() {
+        return SPEC.isLoaded() ? BF_REFERENCE_LEVEL.get() : 357913941;
+    }
+
+    /** @return whether the gravity machine limit reads the reference */
+    public static boolean fixGravityScaling() {
+        return !SPEC.isLoaded() || BF_GRAVITY.get();
+    }
+
+    /** @return whether the progression ratio continues past the reference */
+    public static boolean fixProgressionScaling() {
+        return !SPEC.isLoaded() || BF_PROGRESSION.get();
+    }
+
+    /** @return whether the defense denominator reads the reference */
+    public static boolean fixDefenseScaling() {
+        return !SPEC.isLoaded() || BF_DEFENSE.get();
+    }
+
+    /** @return whether the TP-cost knee reads the reference */
+    public static boolean fixTpCostScaling() {
+        return !SPEC.isLoaded() || BF_TP_COST.get();
     }
 
     /**
