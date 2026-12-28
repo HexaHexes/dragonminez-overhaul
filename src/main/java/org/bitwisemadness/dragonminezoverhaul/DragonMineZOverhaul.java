@@ -9,6 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.bitwisemadness.dragonminezoverhaul.balance.BalanceStatus;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCommands;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
@@ -87,6 +88,9 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onDimensionChange);
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onServerStopping);
+        // Balance fixes (charter issue #42 step 3): the boot log reports
+        // the same effective overrides the source's status command would.
+        MinecraftForge.EVENT_BUS.addListener(BalanceStatus::onServerStarted);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {

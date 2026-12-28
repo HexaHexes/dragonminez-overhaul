@@ -78,6 +78,16 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_BP;
     private static final ForgeConfigSpec.DoubleValue BP_TARGET_ANCHOR_MULT;
     private static final ForgeConfigSpec.DoubleValue BP_MAX_MULTIPLIER;
+
+    // High-level balance fixes (charter issue #42 step 3): four formulas
+    // decoupled from DragonMineZ's actual maxValue through a balance
+    // reference. Defaults pin the absorbed mod's shipped config file.
+    private static final ForgeConfigSpec.BooleanValue BALANCE_ENABLED;
+    private static final ForgeConfigSpec.IntValue BALANCE_REFERENCE_LEVEL;
+    private static final ForgeConfigSpec.BooleanValue FIX_GRAVITY;
+    private static final ForgeConfigSpec.BooleanValue FIX_PROGRESSION;
+    private static final ForgeConfigSpec.BooleanValue FIX_DEFENSE;
+    private static final ForgeConfigSpec.BooleanValue FIX_TP_COST;
     private static final ForgeConfigSpec.IntValue DB_EARTH_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_NAMEK_COOLDOWN_HOURS;
     private static final ForgeConfigSpec.IntValue DB_SUPER_COOLDOWN_HOURS;
@@ -337,6 +347,37 @@ public final class OverhaulConfig {
                 .comment("Hard ceiling on the multiplier; 0 = unlimited.")
                 .defineInRange("maxBattlePowerMultiplier", 0.0D, 0.0D,
                         Double.MAX_VALUE);
+        builder.pop();
+
+        builder.comment("High-level balance fixes (charter issue #42 step 3).",
+                "Four formulas decouple from DragonMineZ's actual maxValue",
+                "through a balance reference; off keeps DragonMineZ stock.")
+                .push("balanceFixes");
+        BALANCE_ENABLED = builder
+                .comment("Master switch: false answers DragonMineZ's stock",
+                        "formula for all four fixes.")
+                .define("enabled", true);
+        BALANCE_REFERENCE_LEVEL = builder
+                .comment("Balance reference only. Does not change DMZ's",
+                        "actual level/stat cap. -1 follows DragonMineZ's own",
+                        "progressionReferenceLevel; 1000 ~ 357913941 pins it.")
+                .defineInRange("balanceReferenceLevel", -1, -1, 357_913_941);
+        FIX_GRAVITY = builder
+                .comment("The gravity machine limit reads the reference",
+                        "instead of GameplayConfig.getMaxValue().")
+                .define("fixGravityScaling", true);
+        FIX_PROGRESSION = builder
+                .comment("The TP-cost progression ratio continues past the",
+                        "reference; the cost curve's knee is fixTpCostScaling.")
+                .define("fixProgressionScaling", true);
+        FIX_DEFENSE = builder
+                .comment("The defense-reduction denominator uses the",
+                        "reference, not the actual maxValue.")
+                .define("fixDefenseScaling", true);
+        FIX_TP_COST = builder
+                .comment("The native cost curve's 5% knee uses the",
+                        "reference. Purchase caps stay actual caps.")
+                .define("fixTpCostScaling", true);
         builder.pop();
 
         builder.comment("Quest markers (charter issue #28, step 1).",
@@ -744,6 +785,73 @@ public final class OverhaulConfig {
     /** @return the hard multiplier ceiling, or 0 for unlimited */
     public static double bpMaxMultiplier() {
         return SPEC.isLoaded() ? BP_MAX_MULTIPLIER.get() : 0.0D;
+    }
+
+    /**
+     * Master switch for the four high-level balance fixes (charter issue
+     * #42 step 3); false answers DragonMineZ's stock formula everywhere.
+     *
+     * @return whether the balance-fix suite runs at all
+     */
+    public static boolean balanceFixesEnabled() {
+        return !SPEC.isLoaded() || BALANCE_ENABLED.get();
+    }
+
+    /**
+     * The reference override as written: -1 defers to DragonMineZ's own
+     * {@code progressionReferenceLevel}, anything from 1000 up pins it.
+     *
+     * @return the configured override, or -1 for "follow DragonMineZ"
+     */
+    public static int balanceReferenceLevelOverride() {
+        return SPEC.isLoaded() ? BALANCE_REFERENCE_LEVEL.get() : -1;
+    }
+
+    /** @return whether the gravity machine limit reads the reference */
+    public static boolean balanceFixGravity() {
+        return !SPEC.isLoaded()
+                || (BALANCE_ENABLED.get() && FIX_GRAVITY.get());
+    }
+
+    /** @return whether the TP-cost progression ratio continues past the ref */
+    public static boolean balanceFixProgression() {
+        return !SPEC.isLoaded()
+                || (BALANCE_ENABLED.get() && FIX_PROGRESSION.get());
+    }
+
+    /** @return whether the defense denominator reads the reference */
+    public static boolean balanceFixDefense() {
+        return !SPEC.isLoaded()
+                || (BALANCE_ENABLED.get() && FIX_DEFENSE.get());
+    }
+
+    /** @return whether the cost curve's 5% knee reads the reference */
+    public static boolean balanceFixTpCost() {
+        return !SPEC.isLoaded()
+                || (BALANCE_ENABLED.get() && FIX_TP_COST.get());
+    }
+
+    /**
+     * Writes a balance preset over the five toggles in the absorbed mod's
+     * own order - master, gravity, progression, defense, TP cost. The
+     * reference level is never part of a preset.
+     *
+     * @param master the {@code enabled} switch
+     * @param gravity the {@code fixGravityScaling} switch
+     * @param progression the {@code fixProgressionScaling} switch
+     * @param defense the {@code fixDefenseScaling} switch
+     * @param tpCost the {@code fixTpCostScaling} switch
+     */
+    public static void applyBalanceFixPreset(boolean master, boolean gravity,
+            boolean progression, boolean defense, boolean tpCost) {
+        if (!SPEC.isLoaded()) {
+            return;
+        }
+        BALANCE_ENABLED.set(master);
+        FIX_GRAVITY.set(gravity);
+        FIX_PROGRESSION.set(progression);
+        FIX_DEFENSE.set(defense);
+        FIX_TP_COST.set(tpCost);
     }
 
     /**
