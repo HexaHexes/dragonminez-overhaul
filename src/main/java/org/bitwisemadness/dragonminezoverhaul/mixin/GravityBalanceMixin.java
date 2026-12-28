@@ -17,9 +17,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  *
  * <p>The two call sites are DragonMineZ's own resistance and
  * gravity-room-relief lambdas inside {@code GravityLogic} - synthetic
- * names, hence the string targets and the {@code require = 2} pair:
- * a DragonMineZ update that renumbers the lambdas degrades this fix
- * silently rather than failing the boot.</p>
+ * names, hence the string targets. The redirect runs {@code require = 0}
+ * with {@code allow = 2}: while the Battle Power TP Multiplier jar is
+ * still deployed, its own gravity redirects win the race (rule 7), and a
+ * conflict-skipped pair succeeds zero times - only a zero minimum
+ * survives that.</p>
  */
 @Mixin(value = com.dragonminez.server.util.GravityLogic.class, remap = false)
 public abstract class GravityBalanceMixin {
@@ -35,7 +37,7 @@ public abstract class GravityBalanceMixin {
             at = @At(value = "INVOKE", target =
                     "Lcom/dragonminez/common/config/GeneralServerConfig$GameplayConfig;"
                             + "getMaxValue()Ljava/lang/Integer;"),
-            remap = false, require = 2, allow = 1)
+            remap = false, require = 0, allow = 2)
     private static Integer overhaul$gravityReference(
             GeneralServerConfig.GameplayConfig gameplay) {
         if (BalanceFixes.active(
