@@ -864,6 +864,111 @@ public final class OverhaulConfig {
     }
 
     /**
+     * Writes the balance-fix knobs in one pass (the command surface's
+     * preset flow) - the caller saves the spec.
+     *
+     * @param enabled the master switch
+     * @param gravity the gravity fix
+     * @param progression the progression fix
+     * @param defense the defense fix
+     * @param tpCost the TP-cost fix
+     */
+    public static void setBalanceFixes(boolean enabled, boolean gravity,
+            boolean progression, boolean defense, boolean tpCost) {
+        if (!SPEC.isLoaded()) {
+            return;
+        }
+        BF_ENABLED.set(enabled);
+        BF_GRAVITY.set(gravity);
+        BF_PROGRESSION.set(progression);
+        BF_DEFENSE.set(defense);
+        BF_TP_COST.set(tpCost);
+    }
+
+    /** @param enabled the master switch's new value (command surface) */
+    public static void setBalanceFixesEnabled(boolean enabled) {
+        if (SPEC.isLoaded()) {
+            BF_ENABLED.set(enabled);
+        }
+    }
+
+    /** @param level the reference level's new value (command surface) */
+    public static void setBalanceReferenceLevel(int level) {
+        if (SPEC.isLoaded()) {
+            BF_REFERENCE_LEVEL.set(level);
+        }
+    }
+
+    /** @param on the gravity fix's new value (command surface) */
+    public static void setFixGravityScaling(boolean on) {
+        if (SPEC.isLoaded()) {
+            BF_GRAVITY.set(on);
+        }
+    }
+
+    /** @param on the progression fix's new value (command surface) */
+    public static void setFixProgressionScaling(boolean on) {
+        if (SPEC.isLoaded()) {
+            BF_PROGRESSION.set(on);
+        }
+    }
+
+    /** @param on the defense fix's new value (command surface) */
+    public static void setFixDefenseScaling(boolean on) {
+        if (SPEC.isLoaded()) {
+            BF_DEFENSE.set(on);
+        }
+    }
+
+    /** @param on the TP-cost fix's new value (command surface) */
+    public static void setFixTpCostScaling(boolean on) {
+        if (SPEC.isLoaded()) {
+            BF_TP_COST.set(on);
+        }
+    }
+
+    /** Persists the config spec to disk (the command save flow). */
+    public static void saveBalanceSpec() {
+        if (SPEC.isLoaded()) {
+            SPEC.save();
+        }
+    }
+
+    /**
+     * Writes a battle-power settings record back into the config values
+     * (the command surface's persistence) - the caller saves the spec.
+     *
+     * @param source the source name
+     * @param curve the curve name
+     * @param stacking the stacking name
+     * @param lowBattlePower the low anchor's battle power
+     * @param lowMultiplier the low anchor's multiplier
+     * @param midBattlePower the mid anchor's battle power
+     * @param midMultiplier the mid anchor's multiplier
+     * @param targetBattlePower the target anchor's battle power
+     * @param targetMultiplier the target anchor's multiplier
+     * @param cap the hard multiplier ceiling
+     */
+    public static void saveBpSettings(String source, String curve,
+            String stacking, double lowBattlePower, double lowMultiplier,
+            double midBattlePower, double midMultiplier,
+            double targetBattlePower, double targetMultiplier, double cap) {
+        if (!SPEC.isLoaded()) {
+            return;
+        }
+        BP_SOURCE.set(source);
+        BP_CURVE.set(curve);
+        BP_STACKING.set(stacking);
+        BP_LOW_ANCHOR_BP.set(lowBattlePower);
+        BP_LOW_ANCHOR_MULT.set(lowMultiplier);
+        BP_MID_ANCHOR_BP.set(midBattlePower);
+        BP_MID_ANCHOR_MULT.set(midMultiplier);
+        BP_TARGET_ANCHOR_BP.set(targetBattlePower);
+        BP_TARGET_ANCHOR_MULT.set(targetMultiplier);
+        BP_MAX_MULTIPLIER.set(cap);
+    }
+
+    /**
      * The {@code personalCooldownScope} knob as written: one of
      * {@code AUTO}, {@code ACCOUNT} or {@code CHARACTER}. Kept a String so
      * this package does not depend on the feature package that owns the enum.
