@@ -176,6 +176,25 @@ public record BattlePowerSettings(BattlePowerSource source,
     }
 
     /**
+     * The preset name the command surface reports: BALANCED when this
+     * record equals the balanced preset, LEGACY for the legacy mode
+     * triple, CUSTOM otherwise.
+     *
+     * @return the preset name
+     */
+    public String preset() {
+        if (equals(BALANCED)) {
+            return "BALANCED";
+        }
+        if (source == BattlePowerSource.CURRENT_FORM
+                && curve == BattlePowerCurve.LEGACY_LINEAR
+                && stacking == BattlePowerStacking.MULTIPLICATIVE) {
+            return "LEGACY";
+        }
+        return "CUSTOM";
+    }
+
+    /**
      * A config assembly's answer: the settings to run, and whether the
      * raw values had to be rejected (the caller reports that once).
      *
@@ -183,6 +202,58 @@ public record BattlePowerSettings(BattlePowerSource source,
      * @param rejected whether the raw anchors failed validation
      */
     public record Resolved(BattlePowerSettings settings, boolean rejected) {
+    }
+
+    /**
+     * The mode change the command surface performs: the same anchors and
+     * cap under new mode settings.
+     *
+     * @param source the new source
+     * @param curve the new curve
+     * @param stacking the new stacking
+     * @return the changed settings
+     */
+    public BattlePowerSettings modes(BattlePowerSource source,
+            BattlePowerCurve curve, BattlePowerStacking stacking) {
+        return new BattlePowerSettings(source, curve, stacking,
+                lowBattlePower, lowMultiplier, midBattlePower,
+                midMultiplier, targetBattlePower, targetMultiplier, cap);
+    }
+
+    /**
+     * The number change the command surface performs: one of the seven
+     * numeric fields replaced, the rest kept. Index 0..5 are the low/
+     * mid/target anchor pairs, index 6 is the cap.
+     *
+     * @param index the numeric field to replace
+     * @param value the new value
+     * @return the changed settings
+     */
+    public BattlePowerSettings number(int index, double value) {
+        return switch (index) {
+            case 0 -> new BattlePowerSettings(source, curve, stacking,
+                    value, lowMultiplier, midBattlePower, midMultiplier,
+                    targetBattlePower, targetMultiplier, cap);
+            case 1 -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, value, midBattlePower, midMultiplier,
+                    targetBattlePower, targetMultiplier, cap);
+            case 2 -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, lowMultiplier, value, midMultiplier,
+                    targetBattlePower, targetMultiplier, cap);
+            case 3 -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, lowMultiplier, midBattlePower, value,
+                    targetBattlePower, targetMultiplier, cap);
+            case 4 -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, lowMultiplier, midBattlePower,
+                    midMultiplier, value, targetMultiplier, cap);
+            case 5 -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, lowMultiplier, midBattlePower,
+                    midMultiplier, targetBattlePower, value, cap);
+            default -> new BattlePowerSettings(source, curve, stacking,
+                    lowBattlePower, lowMultiplier, midBattlePower,
+                    midMultiplier, targetBattlePower, targetMultiplier,
+                    value);
+        };
     }
 
     /**

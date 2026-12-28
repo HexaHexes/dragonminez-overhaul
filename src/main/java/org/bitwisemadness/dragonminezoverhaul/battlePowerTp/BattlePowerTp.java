@@ -76,5 +76,20 @@ public final class BattlePowerTp {
         }
         return resolved.settings();
     }
+
+    /**
+     * Writes one settings record back into the config (the command
+     * surface's persistence) and saves the file.
+     *
+     * @param settings the settings to persist
+     */
+    public static void save(BattlePowerSettings settings) {
+        OverhaulConfig.saveBpSettings(settings.source().name(),
+                settings.curve().name(), settings.stacking().name(),
+                settings.lowBattlePower(), settings.lowMultiplier(),
+                settings.midBattlePower(), settings.midMultiplier(),
+                settings.targetBattlePower(), settings.targetMultiplier(),
+                settings.cap());
+    }
 }
 //?}
