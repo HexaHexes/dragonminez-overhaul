@@ -2,8 +2,13 @@
 package org.bitwisemadness.dragonminezoverhaul.battlePowerTp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -21,17 +26,53 @@ class BalanceFixesTest {
     private static final double GLOBAL_MULT = 1.0D;
     private static final int MAX_TP_DISCOUNT = 0;
     private static final double ATTRIBUTE_MULT = 1.0D;
+    /** The override maximum and its six-stat total, as configured. */
     private static final int REFERENCE_LEVEL = 357913941;
     private static final long REFERENCE_TOTAL = 6L * REFERENCE_LEVEL;
 
     @Test
     void theReferenceTotalStaysInsideIntRange() {
-        // 6 x 357913941 = 2147483646 = 2^31 - 2 - the shipped default is
-        // the largest reference whose six-stat total DragonMineZ's
+        // 6 x 357913941 = 2147483646 = 2^31 - 2 - the override maximum
+        // is the largest reference whose six-stat total DragonMineZ's
         // int-based paths can hold.
         assertTrue(REFERENCE_TOTAL < Integer.MAX_VALUE,
                 "the reference total must stay inside int range");
         assertEquals(2147483646L, REFERENCE_TOTAL);
+    }
+
+    @Test
+    void theShippedSentinelFallsBackToDragonMinez() {
+        // Under junit the config spec never loads, so the shipped -1
+        // sentinel resolves to DragonMineZ's own shipped reference
+        // instead of the override maximum.
+        assertEquals(10000, OverhaulConfig.balanceReferenceLevel(),
+                "no config means DragonMineZ's own reference default");
+    }
+
+    @Test
+    void theKnobShipsAsASentinelThatLivesReadsDragonMinez()
+            throws IOException {
+        Path current = Path.of("").toAbsolutePath();
+        Path leaf = Path.of("src", "main", "java", "org", "bitwisemadness",
+                "dragonminezoverhaul", "config", "OverhaulConfig.java");
+        for (int up = 0; up < 12 && current != null; up++) {
+            if (Files.exists(current.resolve(leaf))) {
+                String source = Files.readString(current.resolve(leaf));
+                assertTrue(source.contains("defineInRange("
+                        + "\"balanceReferenceLevel\", -1, -1"),
+                        "the knob ships the -1 sentinel default");
+                assertFalse(source.contains("defineInRange("
+                        + "\"balanceReferenceLevel\", 357913941"),
+                        "the override maximum must not ship as default");
+                assertTrue(source.contains("getProgressionReferenceLevel"),
+                        "the sentinel resolves against DragonMineZ's "
+                                + "live reference");
+                return;
+            }
+            current = current.getParent();
+        }
+        throw new IllegalStateException(
+                "repository root not found from " + Path.of(""));
     }
 
     @Test

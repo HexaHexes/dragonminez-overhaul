@@ -1,6 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.config;
 
+import com.dragonminez.common.config.ConfigManager;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
@@ -81,6 +82,8 @@ public final class OverhaulConfig {
 
     // Balance fixes: behaviour absorbed clean-room from the Battle Power
     // TP Multiplier's shipped bytecode (charter issue #42).
+    /** DragonMineZ's shipped progression reference, until config reads. */
+    private static final int DMZ_REFERENCE_FALLBACK = 10_000;
     private static final ForgeConfigSpec.BooleanValue BF_ENABLED;
     private static final ForgeConfigSpec.IntValue BF_REFERENCE_LEVEL;
     private static final ForgeConfigSpec.BooleanValue BF_GRAVITY;
@@ -360,9 +363,11 @@ public final class OverhaulConfig {
         BF_REFERENCE_LEVEL = builder
                 .comment("Balance reference only. Does not change",
                         "DragonMineZ's actual level/stat cap. The shipped",
-                        "default is the largest value whose six-stat total",
-                        "stays inside int range.")
-                .defineInRange("balanceReferenceLevel", 357913941, 1000,
+                        "-1 follows DragonMineZ's own progression",
+                        "reference live; 1000 up overrides it. The",
+                        "override maximum keeps the six-stat total",
+                        "inside int range.")
+                .defineInRange("balanceReferenceLevel", -1, -1,
                         357913941);
         BF_GRAVITY = builder
                 .comment("Machine limit reads through the balance reference.")
@@ -801,12 +806,41 @@ public final class OverhaulConfig {
 
     /**
      * The balance reference level: reference only - never changes
-     * DragonMineZ's actual level/stat cap.
+     * DragonMineZ's actual level/stat cap. The shipped sentinel (-1)
+     * follows DragonMineZ's own progression reference live, so a
+     * server that retunes it stays anchored; a value of 1000 or
+     * more overrides it.
      *
      * @return the per-stat reference level
      */
     public static int balanceReferenceLevel() {
-        return SPEC.isLoaded() ? BF_REFERENCE_LEVEL.get() : 357913941;
+        if (!SPEC.isLoaded()) {
+            return DMZ_REFERENCE_FALLBACK;
+        }
+        int override = BF_REFERENCE_LEVEL.get();
+        return override >= 1000 ? override : liveReferenceLevel();
+    }
+
+    /**
+     * DragonMineZ's live progression reference, clamped to the same
+     * bounds the override accepts so the six-stat total always fits
+     * an int; the fallback matches DragonMineZ's shipped default for
+     * the window where its config is not readable yet.
+     *
+     * @return the live reference level
+     */
+    private static int liveReferenceLevel() {
+        try {
+            Integer live = ConfigManager.getServerConfig().getGameplay()
+                    .getProgressionReferenceLevel();
+            if (live != null) {
+                return Math.max(1000,
+                        Math.min(357913941, live.intValue()));
+            }
+        } catch (RuntimeException dragonMinezNotReady) {
+            // DragonMineZ's config is unreadable - its own default.
+        }
+        return DMZ_REFERENCE_FALLBACK;
     }
 
     /** @return whether the gravity machine limit reads the reference */
