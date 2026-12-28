@@ -10,6 +10,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
+import org.bitwisemadness.dragonminezoverhaul.battlePowerTp.BpView;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCommands;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.DbCooldowns;
 import org.bitwisemadness.dragonminezoverhaul.dbcooldowns.OverworldCooldownData;
@@ -87,6 +88,9 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onDimensionChange);
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onPlayerLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(QuestMarkerEvents::onServerStopping);
+        // Battle power TP scaling (charter issue #42): the view syncs on
+        // login, every tenth tick and after every config change.
+        MinecraftForge.EVENT_BUS.addListener(BpView::tick);
         LOGGER.info("DragonMine Z: Overhaul initialized");
     }
      //?} else {

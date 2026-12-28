@@ -11,6 +11,7 @@
     "client.DormantBallTextureMixin",
     "client.MovementNodeSpeedLimitMixin",
     "client.ScaledScreenInvoker",
+    "client.StatsScreenFactorMixin",
     "client.StatisticsStrikeRowFrameMixin",
     "client.StatisticsStrikeRowMixin",
     "compat.StatsTextsSeamMixin"
@@ -25,6 +26,7 @@
     "speed.KiAttackSpeedMixin",
     "dbcooldowns.DragonBallUseGuardMixin",
     "dbcooldowns.GrantWishGuardMixin",
+    "GravityDeviceTargetMixin",
     "TpGainScalingMixin",
     "ProgressionBalanceMixin",
     "GravityBalanceMixin"
