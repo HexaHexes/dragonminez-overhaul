@@ -33,9 +33,10 @@ public final class BalanceFixes {
 
     /**
      * The balance reference's total-stat equivalent: the per-stat
-     * reference level times the six stats it spans. At the shipped
-     * default (357913941) this stays just inside int range - the largest
-     * total DragonMineZ's int-based paths can hold.
+     * reference level times the six stats it spans. The level is
+     * DragonMineZ's live reference unless the knob overrides it, and
+     * the override maximum (357913941) keeps this total just inside
+     * int range - the largest total DragonMineZ's int paths can hold.
      *
      * @return the reference total
      */
