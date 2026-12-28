@@ -29,10 +29,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * </ul>
  *
  * <p>Every hook gates on its own knob behind the suite's master switch
- * and rewrites with {@code require = 1, allow = 1}: a DragonMineZ update
- * that reshapes a target degrades that one fix silently rather than
- * failing the boot (docs/mixin-rules.md - the fixes are advisory
- * decouplings, not correctness patches).</p>
+ * and the two redirects run {@code require = 0}: while the Battle Power
+ * TP Multiplier jar is still deployed, its own redirects on the same
+ * call sites win the race (our config runs at priority 2000), and a
+ * conflict-skipped redirect succeeds zero times - only a zero minimum
+ * survives that. The gametest suite pins the fixes' maths; the redirects
+ * themselves take effect when the source jar drops at the cutover.</p>
  */
 @Mixin(value = StatsData.class, remap = false)
 public abstract class ProgressionBalanceMixin {
@@ -65,7 +67,7 @@ public abstract class ProgressionBalanceMixin {
             at = @At(value = "INVOKE", target =
                     "Lcom/dragonminez/common/stats/StatsData;"
                             + "getConfiguredMaxTotalStats()I"),
-            remap = false, require = 1, allow = 1)
+            remap = false, require = 0, allow = 1)
     private int overhaul$costKnee(StatsData statsData) {
         if (BalanceFixes.active(
                 OverhaulConfigAccess::fixTpCostScaling)) {
@@ -85,7 +87,7 @@ public abstract class ProgressionBalanceMixin {
             at = @At(value = "INVOKE", target =
                     "Lcom/dragonminez/common/stats/StatsData;"
                             + "getConfiguredMaxValue()I"),
-            remap = false, require = 1, allow = 1)
+            remap = false, require = 0, allow = 1)
     private int overhaul$defenseReference(StatsData statsData) {
         if (BalanceFixes.active(
                 OverhaulConfigAccess::fixDefenseScaling)) {
