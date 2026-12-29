@@ -369,6 +369,7 @@ public final class SpeedRevampEvents {
     /** Drops ramp state when a player leaves or respawns. */
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         RAMP.remove(event.getEntity().getUUID());
+        FLIGHT_RAMP.remove(event.getEntity().getUUID());
         clear(event.getEntity());
     }
 
