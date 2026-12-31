@@ -28,6 +28,8 @@
     "dbcooldowns.GrantWishGuardMixin",
     "GravityDeviceTargetMixin",
     "TpGainScalingMixin",
+    "StatsDataPrestigeDataMixin",
+    "StatsDataPrestigeTpMixin",
     "ProgressionBalanceMixin",
     "GravityBalanceMixin"
   ],

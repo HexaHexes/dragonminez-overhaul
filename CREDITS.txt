@@ -28,6 +28,19 @@ gui.dmzrevamp.character_stats.spd* strings are likewise copied from
 the same project (Sparking's statistics branches reference them and
 neither DMZ nor Sparking ships them), used under the same license.
 
+The prestige feature (com.dmzrevamp.revamp.prestige.PrestigeSystem,
+PrestigeService and PrestigeDataAccess, com.dmzrevamp.compat.
+DmzPrestigeCompat, com.dmzrevamp.client.PrestigeConfirmationScreen and
+PrestigeFusionFlashClient, the StatsData prestige mixins, the
+OverhaulStats prestige seam, the PrestigeC2S/PrestigeFlashS2C packets,
+the "prestige" config keys and the gui.dmzrevamp.* prestige strings)
+derives from the same project under the same license. Our implementation
+diverges where the owner ruled: eligibility follows DragonMineZ's own
+level cap instead of the absorbed mod's prestige saga, TP is scaled at
+the award returns instead of the source layer, and the absorbed mod's
+class-skill table, racial reset helpers and LevelingRevampConfig are
+dropped (DragonMineZ's own APIs answer instead).
+
 Original credit from that project:
   "Assets, animations and main codes: Lirou Mage
    AI was used to assist on programing this mod. No AI was used for

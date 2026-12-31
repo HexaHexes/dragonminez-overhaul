@@ -56,6 +56,12 @@ public final class OverhaulNetwork {
         CHANNEL.registerMessage(packetId++, BpSnapshotS2C.class,
                 BpSnapshotS2C::encode, BpSnapshotS2C::decode,
                 BpSnapshotS2C::handle);
+        CHANNEL.registerMessage(packetId++, PrestigeC2S.class,
+                PrestigeC2S::encode, PrestigeC2S::decode,
+                PrestigeC2S::handle);
+        CHANNEL.registerMessage(packetId++, PrestigeFlashS2C.class,
+                PrestigeFlashS2C::encode, PrestigeFlashS2C::decode,
+                PrestigeFlashS2C::handle);
     }
 }
 //?}

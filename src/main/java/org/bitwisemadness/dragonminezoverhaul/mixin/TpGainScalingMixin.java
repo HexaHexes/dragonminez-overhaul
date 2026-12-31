@@ -1,6 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin;
 
+import com.dmzrevamp.revamp.prestige.PrestigeSystem;
 import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.stats.StatsData;
 import org.bitwisemadness.dragonminezoverhaul.battlePowerTp.TpAwardScaling;
@@ -27,6 +28,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * collide. Composition falls out of the coexistence - with cultivation
  * on, the native result already reads its neutral reflow value, so our
  * fold lands on {@code raw x combine(1, B)} exactly.</p>
+ *
+ * <p>Prestige rides these same two returns (issue #1 WP5, owner ruling
+ * "scale real TP gains"), folded immediately after the battle-power
+ * scale so the chain is exactly raw x reflow x battle power x prestige -
+ * one statement per return, no ordering question between mixins, and a
+ * neutral fold (feature off, or a count of zero) leaves every cell of
+ * the matrix byte-identical.</p>
  */
 @Mixin(value = StatsData.class, remap = false)
 public abstract class TpGainScalingMixin {
@@ -51,7 +59,8 @@ public abstract class TpGainScalingMixin {
     }
 
     /**
-     * Rewrites the native gain with the battle-power factor folded in.
+     * Rewrites the native gain with the battle-power factor and the
+     * prestige multiplier folded in.
      *
      * @param raw the raw TP input (matches the head capture)
      * @param source which of the eight sources the gain came from
@@ -68,8 +77,8 @@ public abstract class TpGainScalingMixin {
             return;
         }
         StatsData self = (StatsData) (Object) this;
-        int adjusted = TpAwardScaling.scale(captured[0],
-                cir.getReturnValueI(), source, self);
+        int adjusted = PrestigeSystem.foldAward(TpAwardScaling.scale(
+                captured[0], cir.getReturnValueI(), source, self), self);
         if (adjusted != cir.getReturnValueI()) {
             cir.setReturnValue(adjusted);
         }
@@ -91,8 +100,9 @@ public abstract class TpGainScalingMixin {
     private void overhaul$scaleBoost(TpSource source, int gain,
             CallbackInfoReturnable<Integer> cir) {
         StatsData self = (StatsData) (Object) this;
-        int adjusted = TpAwardScaling.scale(gain, cir.getReturnValueI(),
-                source, self);
+        int adjusted = PrestigeSystem.foldAward(
+                TpAwardScaling.scale(gain, cir.getReturnValueI(),
+                        source, self), self);
         if (adjusted != cir.getReturnValueI()) {
             cir.setReturnValue(adjusted);
         }

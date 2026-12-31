@@ -11,7 +11,8 @@
   ],
   "client": [
     "sparking.StatsPageFactorMixin",
-    "sparking.StatsTextsFactorMixin"
+    "sparking.StatsTextsFactorMixin",
+    "sparking.OverhaulStatsPrestigeSeamMixin"
   ],
   "injectors": {
     "defaultRequire": 1
