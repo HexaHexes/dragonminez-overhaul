@@ -1,6 +1,7 @@
 package org.bitwisemadness.dragonminezoverhaul;
 
 import com.mojang.logging.LogUtils;
+import com.dmzrevamp.compat.DmzPrestigeCompat;
 //? if neoforge {
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -69,6 +70,9 @@ public final class DragonMineZOverhaul {
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerRespawn);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerClone);
         MinecraftForge.EVENT_BUS.addListener(SpeedRevampEvents::onPlayerLoggedIn);
+        // The foreign prestige mod's login notice (issue #1 WP5): one
+        // line while another mod owns prestige and ours stands down.
+        MinecraftForge.EVENT_BUS.addListener(DmzPrestigeCompat::onPlayerLoggedIn);
         // Dragon ball wish cooldowns (charter issue #36): the store seam is
         // the only thing that touches SavedData, so a disabled config never
         // creates the file.

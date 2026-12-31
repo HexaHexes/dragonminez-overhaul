@@ -128,6 +128,18 @@ public final class OverhaulConfig {
     private static final ForgeConfigSpec.BooleanValue RADAR_SHOW_FUSED;
     private static final ForgeConfigSpec.ConfigValue<String> RADAR_COLOR;
     private static final ForgeConfigSpec.IntValue RADAR_REFRESH_TICKS;
+    private static final ForgeConfigSpec.BooleanValue PRESTIGE_ENABLED;
+    private static final ForgeConfigSpec.IntValue PRESTIGE_REQUIRED_LEVEL;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_SCALE_BONUS;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_TP_BONUS;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_MASTERY_BONUS;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_STORY_REWARD_BONUS;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_STORY_DIFFICULTY_INCREASE;
+    private static final ForgeConfigSpec.BooleanValue PRESTIGE_KEEP_SKILLS;
+    private static final ForgeConfigSpec.BooleanValue PRESTIGE_KEEP_FORMS;
+    private static final ForgeConfigSpec.BooleanValue PRESTIGE_BONUSES_LOST;
+    private static final ForgeConfigSpec.DoubleValue PRESTIGE_STAT_PERCENTAGE_CONVERT;
+    private static final ForgeConfigSpec.BooleanValue PRESTIGE_RESET_QUESTS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -536,6 +548,58 @@ public final class OverhaulConfig {
         RADAR_REFRESH_TICKS = builder
                 .comment("Client ticks between radar state re-reads.")
                 .defineInRange("refreshTicks", 1, 1, 100);
+        builder.pop();
+
+        builder.comment("Prestige (issue #1 WP5, absorbed from Dragon Mine Z:",
+                "Overhaul by lirou-coder, GPL-3.0 - see CREDITS.txt).",
+                "Every value is a knob; 0 requiredLevel follows DragonMineZ's",
+                "own level cap.")
+                .push("prestige");
+        PRESTIGE_ENABLED = builder
+                .comment("Master switch: false disables prestige entirely -",
+                        "the button hides and the TP line reads 1.0.")
+                .define("enabled", true);
+        PRESTIGE_REQUIRED_LEVEL = builder
+                .comment("Level required before the prestige button unlocks.",
+                        "0 = follow DragonMineZ's configured level cap.")
+                .defineInRange("requiredLevel", 0, 0, Integer.MAX_VALUE);
+        PRESTIGE_SCALE_BONUS = builder
+                .comment("Scale multiplier gained per prestige.",
+                        "final = 1 + count * this.")
+                .defineInRange("scaleBonusPerPrestige", 0.1D, 0.0D, 100.0D);
+        PRESTIGE_TP_BONUS = builder
+                .comment("TP multiplier gained per prestige. Scales real TP",
+                        "gains at the award returns (owner ruling).",
+                        "final = 1 + count * this.")
+                .defineInRange("tpBonusPerPrestige", 1.0D, 0.0D, 100.0D);
+        PRESTIGE_MASTERY_BONUS = builder
+                .comment("Form mastery multiplier gained per prestige.",
+                        "final = 1 + count * this.")
+                .defineInRange("masteryBonusPerPrestige", 1.0D, 0.0D, 100.0D);
+        PRESTIGE_STORY_REWARD_BONUS = builder
+                .comment("Story reward multiplier gained per prestige.",
+                        "final = 1 + count * this.")
+                .defineInRange("storyRewardBonusPerPrestige", 0.5D, 0.0D, 100.0D);
+        PRESTIGE_STORY_DIFFICULTY_INCREASE = builder
+                .comment("Story difficulty multiplier gained per prestige.",
+                        "final = 1 + count * this.")
+                .defineInRange("storyDifficultyIncreasePerPrestige", 0.25D, 0.0D, 100.0D);
+        PRESTIGE_KEEP_SKILLS = builder
+                .comment("Keep non-passive skills across a prestige.")
+                .define("keepSkillsOnPrestige", true);
+        PRESTIGE_KEEP_FORMS = builder
+                .comment("Keep forms and stack forms across a prestige.")
+                .define("keepFormsOnPrestige", false);
+        PRESTIGE_BONUSES_LOST = builder
+                .comment("Clear bonus stats (racial zenkai included) on prestige.")
+                .define("bonusesLostOnPrestige", true);
+        PRESTIGE_STAT_PERCENTAGE_CONVERT = builder
+                .comment("Fraction of distributed stats converted into",
+                        "attribute points on prestige (0.05 = 5%).")
+                .defineInRange("statPercentageConvertOnPrestige", 0.05D, 0.0D, 1.0D);
+        PRESTIGE_RESET_QUESTS = builder
+                .comment("Reset story quests on prestige.")
+                .define("resetQuestsOnPrestige", true);
         builder.pop();
 
         SPEC = builder.build();
@@ -1122,6 +1186,66 @@ public final class OverhaulConfig {
     /** Client ticks between radar state re-reads. */
     public static int radarRefreshTicks() {
         return SPEC.isLoaded() ? RADAR_REFRESH_TICKS.get() : 1;
+    }
+
+    /** Master switch for the prestige feature. */
+    public static boolean prestigeEnabled() {
+        return !SPEC.isLoaded() || PRESTIGE_ENABLED.get();
+    }
+
+    /** Level needed to prestige; 0 = DragonMineZ's configured level cap. */
+    public static int prestigeRequiredLevel() {
+        return SPEC.isLoaded() ? PRESTIGE_REQUIRED_LEVEL.get() : 0;
+    }
+
+    /** Scale multiplier gained per prestige. */
+    public static double prestigeScaleBonusPerPrestige() {
+        return SPEC.isLoaded() ? PRESTIGE_SCALE_BONUS.get() : 0.1D;
+    }
+
+    /** TP multiplier gained per prestige (award-return scaling). */
+    public static double prestigeTpBonusPerPrestige() {
+        return SPEC.isLoaded() ? PRESTIGE_TP_BONUS.get() : 1.0D;
+    }
+
+    /** Form mastery multiplier gained per prestige. */
+    public static double prestigeMasteryBonusPerPrestige() {
+        return SPEC.isLoaded() ? PRESTIGE_MASTERY_BONUS.get() : 1.0D;
+    }
+
+    /** Story reward multiplier gained per prestige. */
+    public static double prestigeStoryRewardBonusPerPrestige() {
+        return SPEC.isLoaded() ? PRESTIGE_STORY_REWARD_BONUS.get() : 0.5D;
+    }
+
+    /** Story difficulty multiplier gained per prestige. */
+    public static double prestigeStoryDifficultyIncreasePerPrestige() {
+        return SPEC.isLoaded() ? PRESTIGE_STORY_DIFFICULTY_INCREASE.get() : 0.25D;
+    }
+
+    /** Whether non-passive skills survive a prestige. */
+    public static boolean prestigeKeepSkills() {
+        return !SPEC.isLoaded() || PRESTIGE_KEEP_SKILLS.get();
+    }
+
+    /** Whether forms and stack forms survive a prestige. */
+    public static boolean prestigeKeepForms() {
+        return SPEC.isLoaded() && PRESTIGE_KEEP_FORMS.get();
+    }
+
+    /** Whether bonus stats clear on prestige. */
+    public static boolean prestigeBonusesLost() {
+        return !SPEC.isLoaded() || PRESTIGE_BONUSES_LOST.get();
+    }
+
+    /** Fraction of distributed stats converted to attribute points. */
+    public static double prestigeStatPercentageConvert() {
+        return SPEC.isLoaded() ? PRESTIGE_STAT_PERCENTAGE_CONVERT.get() : 0.05D;
+    }
+
+    /** Whether story quests reset on prestige. */
+    public static boolean prestigeResetQuests() {
+        return !SPEC.isLoaded() || PRESTIGE_RESET_QUESTS.get();
     }
 }
 //?}

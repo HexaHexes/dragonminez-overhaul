@@ -45,5 +45,17 @@
     "gui.dmzrevamp.character_stats.melee_damage.strike_dash_distance":  "Strike Rush Speed: +%1$s%%",
     "gui.dragonminez.character_stats.spd":  "SPD",
     "gui.dragonminez.character_stats.spd.desc":  "Increases your Movement and Attack Speed while also lowering dash and attacks cooldown.",
-  "gui.dragonminez_overhaul.battle_power.factor": "Battle Power: x%s"
+  "gui.dragonminez_overhaul.battle_power.factor": "Battle Power: x%s",
+  "gui.dmzrevamp.character_stats.prestige": "Prestige",
+  "gui.dmzrevamp.character_stats.prestige.tooltip.desc": "Each Prestige breaks your limits and increases your natural strength, but also empowers the enemies you may face.",
+  "gui.dmzrevamp.character_stats.prestige.tooltip.scale": "Scale Increase: x%s",
+  "gui.dmzrevamp.character_stats.prestige.tooltip.mastery": "Mastery Increase: x%s",
+  "gui.dmzrevamp.character_stats.prestige.tooltip.saga": "Saga Difficulty: x%s",
+  "gui.dmzrevamp.character_stats.tp_multiplier.prestige": "Prestige: x%s",
+  "gui.dmzrevamp.prestige.confirmation.title": "Prestige",
+  "gui.dmzrevamp.prestige.confirmation.warning": "You are about to Prestige. Your stats will return to their race and class starting values, and a configured percentage of your distributed stats will be converted into Attribute Points. You will also lose your TP and Dynamic Growth, while Story Mode difficulty increases. Do you accept this?",
+  "gui.dmzrevamp.prestige.confirmation.cancel": "Cancel",
+  "gui.dmzrevamp.prestige.confirmation.confirm": "Confirm",
+  "message.dragonminez_overhaul.prestige.party": "You cannot prestige while in a party. Leave your party to prestige.",
+  "message.dragonminez_overhaul.prestige.compat": "Another prestige mod is installed, so this mod's prestige is turned off."
 }

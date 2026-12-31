@@ -1,9 +1,12 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin.client;
 
+import com.dmzrevamp.revamp.prestige.PrestigeSystem;
+import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.stats.StatsData;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import org.bitwisemadness.dragonminezoverhaul.battlePowerTp.BpSnapshot;
 import org.bitwisemadness.dragonminezoverhaul.battlePowerTp.BpView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,12 +17,21 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 /**
  * The character stats screen's battle-power line (charter issue #42,
  * step 4): the existing "Multiplier" row keeps its label (A40 canon) and
- * shows the combined factor - DragonMineZ's native total multiplier
- * folded with ours - and the tooltip gains one line quoting our factor
- * alone.
+ * shows the combined factor - DragonMineZ's native source multiplier
+ * folded with ours and with prestige - and the tooltip gains one line
+ * quoting our factor alone.
+ *
+ * <p>The row's one {@code getTpSourceMultiplier} call is the redirect
+ * target: DragonMineZ 2.2.1 no longer calls {@code getTpTotalMultiplier}
+ * from this screen at all, so the earlier target never matched and the
+ * handler's captured-result shape was not a legal {@code @Redirect}
+ * either (the pack's client crash of 2026-12-30 - fixed here). The
+ * handler computes the native figure itself at a fresh call site, the
+ * same shape cultivation's reflow redirect uses.</p>
  *
  * <p>Both rewrites no-op when no snapshot has arrived: the display reads
- * the synced view, never the server-only calculators.</p>
+ * the synced view, never the server-only calculators. The fold order is
+ * battle power first, prestige outermost - the award chain's order.</p>
  */
 @Mixin(value = com.dragonminez.client.gui.character.CharacterStatsScreen.class,
         remap = false)
@@ -29,23 +41,27 @@ public abstract class StatsScreenFactorMixin {
     private StatsData statsData;
 
     /**
-     * The multiplier row shows DragonMineZ's native total folded with
-     * ours.
+     * The multiplier row shows DragonMineZ's native source multiplier
+     * folded with the battle-power factor and the prestige multiplier.
      *
      * @param statsData the screen's stats
-     * @param nativeTotal DragonMineZ's own total multiplier
+     * @param source the displayed TP source
      * @return the combined factor
      */
     @Redirect(method = "renderTpMultiplierInfo(Lnet/minecraft/client/gui/"
             + "GuiGraphics;II)V",
             at = @At(value = "INVOKE", target =
                     "Lcom/dragonminez/common/stats/StatsData;"
-                            + "getTpTotalMultiplier()D"),
+                            + "getTpSourceMultiplier(Lcom/dragonminez/common"
+                            + "/config/TpSource;)D"),
             remap = false, require = 1, allow = 1)
     private double overhaul$combinedTotal(StatsData statsData,
-            double nativeTotal) {
-        return BpView.view(statsData).settings()
-                .combine(nativeTotal, BpView.view(statsData).multiplier());
+            TpSource source) {
+        double nativeTotal = statsData.getTpSourceMultiplier(source);
+        BpSnapshot view = BpView.view(statsData);
+        double combined = view.settings()
+                .combine(nativeTotal, view.multiplier());
+        return combined * PrestigeSystem.tpMultiplier(statsData);
     }
 
     /**

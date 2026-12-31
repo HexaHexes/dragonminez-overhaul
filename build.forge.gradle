@@ -175,7 +175,7 @@ test {
 // forge gametest sources (SmokeGameTests + QuestMarkerGameTests +
 // WishSessionGameTests).
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def expectedTests = 22
+    def expectedTests = 24
     doFirst {
         // 1.20.1's GameTest runner resolves template="empty" from
         // run/gameteststructures (1.21.1 falls back to a built-in), so the
