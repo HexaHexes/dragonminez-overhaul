@@ -21,18 +21,23 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public abstract class StatsPageFactorMixin {
 
     /**
-     * The right plate shows the combined factor.
+     * The right plate shows the combined factor. The redirect handler
+     * takes only the receiver: mixin reads any further handler
+     * parameter as a capture of the enclosing method's arguments (the
+     * pack boot on alpha.64 rejected the former {@code double} that
+     * way), so the native multiplier is read from a fresh call site
+     * inside the handler - a different site than the redirected one,
+     * hence no recursion.
      *
      * @param statsData the viewer's stats
-     * @param nativeTotal DragonMineZ's own total multiplier
      * @return the combined factor
      */
     @Redirect(method = "rightPlate", at = @At(value = "INVOKE", target =
             "Lcom/dragonminez/common/stats/StatsData;"
                     + "getTpTotalMultiplier()D"),
             remap = false, require = 1, allow = 1)
-    private double overhaul$displayTotal(StatsData statsData,
-            double nativeTotal) {
+    private double overhaul$displayTotal(StatsData statsData) {
+        double nativeTotal = statsData.getTpTotalMultiplier();
         return BpView.view(statsData).settings()
                 .combine(nativeTotal, BpView.view(statsData).multiplier());
     }
