@@ -178,13 +178,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: |
           set +e
-          # The hang diagnostic: a healthy batch finishes inside ~2 minutes of
-          # job start, so a run still going at 4 minutes is wedged - dump every
-          # JVM's stack (the frozen server names its blocker) and stop the run
-          # instead of burning the 30-minute job timeout.
+          # The hang diagnostic: a healthy batch needs up to ~5.5 minutes
+          # when gradle cold-starts (2027-01-01: ~3.5 min of setup left the
+          # server only ~40s before the old 4-minute window killed two
+          # passing runs mid-spawn-prep), so the window is 8 minutes - still
+          # far below the 30-minute job timeout. A run still going then is
+          # wedged: dump every JVM's stack (the frozen server names its
+          # blocker) and stop the run instead of burning the job timeout.
           (
-            sleep 240
-            echo "=== WATCHDOG THREAD DUMP at 4m (the batch had not finished) ===" > thread-dump.log
+            sleep 480
+            echo "=== WATCHDOG THREAD DUMP at 8m (the batch had not finished) ===" > thread-dump.log
             for pid in $(pgrep java); do
               echo "--- java pid $pid ---" >> thread-dump.log
               jstack $pid >> thread-dump.log 2>&1
