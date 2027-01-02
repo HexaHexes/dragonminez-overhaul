@@ -1,8 +1,8 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.gametest;
 
-import com.dmzrevamp.revamp.prestige.PrestigeDataAccess;
-import com.dmzrevamp.revamp.prestige.PrestigeSystem;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeDataAccess;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeSystem;
 import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
@@ -49,7 +49,7 @@ public final class PrestigeGameTests {
         StatsData data = PrestigeGameTests.dataOf(player);
         PrestigeDataAccess access = (PrestigeDataAccess) data;
 
-        access.dmzrevamp$setPrestigeCount(3);
+        access.overhaul$setPrestigeCount(3);
         boolean expectedEligible =
                 PrestigeSystem.canPrestigeAuthoritative(data);
         CompoundTag tag = data.save();
@@ -59,15 +59,15 @@ public final class PrestigeGameTests {
                             + tag.getInt("DmzRevampPrestigeCount"));
         }
 
-        access.dmzrevamp$setPrestigeCount(0);
+        access.overhaul$setPrestigeCount(0);
         data.load(tag);
-        if (access.dmzrevamp$getPrestigeCount() != 3) {
+        if (access.overhaul$getPrestigeCount() != 3) {
             throw new AssertionError(
                     "load must restore the prestige count, restored "
-                            + access.dmzrevamp$getPrestigeCount());
+                            + access.overhaul$getPrestigeCount());
         }
-        if (access.dmzrevamp$isPrestigeEligibilityKnown()
-                && access.dmzrevamp$isPrestigeEligible()
+        if (access.overhaul$isPrestigeEligibilityKnown()
+                && access.overhaul$isPrestigeEligible()
                         != expectedEligible) {
             throw new AssertionError(
                     "eligibility must round-trip the level rule answer");
@@ -77,7 +77,7 @@ public final class PrestigeGameTests {
         CompoundTag partial = new CompoundTag();
         partial.putInt("SomeOtherKey", 7);
         data.load(partial);
-        if (access.dmzrevamp$getPrestigeCount() != 3) {
+        if (access.overhaul$getPrestigeCount() != 3) {
             throw new AssertionError(
                     "a tag without our keys must leave the count alone");
         }
@@ -86,7 +86,7 @@ public final class PrestigeGameTests {
         CompoundTag wrongType = new CompoundTag();
         wrongType.putString("DmzRevampPrestigeCount", "not-a-number");
         data.load(wrongType);
-        if (access.dmzrevamp$getPrestigeCount() != 3) {
+        if (access.overhaul$getPrestigeCount() != 3) {
             throw new AssertionError(
                     "a non-numeric value under our key must be ignored");
         }
@@ -106,7 +106,7 @@ public final class PrestigeGameTests {
         StatsData data = PrestigeGameTests.dataOf(player);
         PrestigeDataAccess access = (PrestigeDataAccess) data;
 
-        access.dmzrevamp$setPrestigeCount(0);
+        access.overhaul$setPrestigeCount(0);
         int baseline = data.calculateTPGain(100, TpSource.TRAVEL);
         if (baseline <= 0) {
             throw new AssertionError(
@@ -114,7 +114,7 @@ public final class PrestigeGameTests {
                             + baseline);
         }
 
-        access.dmzrevamp$setPrestigeCount(1);
+        access.overhaul$setPrestigeCount(1);
         int scaled = data.calculateTPGain(100, TpSource.TRAVEL);
         int expected = PrestigeSystem.foldAward(baseline, 2.0D);
         if (Math.abs(scaled - expected) > 1) {
@@ -125,7 +125,7 @@ public final class PrestigeGameTests {
                             + expected);
         }
 
-        access.dmzrevamp$setPrestigeCount(0);
+        access.overhaul$setPrestigeCount(0);
         helper.succeed();
     }
 }

@@ -1,8 +1,8 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin;
 
-import com.dmzrevamp.revamp.prestige.PrestigeDataAccess;
-import com.dmzrevamp.revamp.prestige.PrestigeSystem;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeDataAccess;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeSystem;
 import com.dragonminez.common.stats.StatsData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -49,27 +49,27 @@ public abstract class StatsDataPrestigeDataMixin
     private boolean overhaul$prestigeEligible;
 
     @Override
-    public int dmzrevamp$getPrestigeCount() {
+    public int overhaul$getPrestigeCount() {
         return Math.max(0, overhaul$prestigeCount);
     }
 
     @Override
-    public void dmzrevamp$setPrestigeCount(int count) {
+    public void overhaul$setPrestigeCount(int count) {
         overhaul$prestigeCount = Math.max(0, count);
     }
 
     @Override
-    public boolean dmzrevamp$isPrestigeEligibilityKnown() {
+    public boolean overhaul$isPrestigeEligibilityKnown() {
         return overhaul$prestigeEligibilityKnown;
     }
 
     @Override
-    public boolean dmzrevamp$isPrestigeEligible() {
+    public boolean overhaul$isPrestigeEligible() {
         return overhaul$prestigeEligible;
     }
 
     @Override
-    public void dmzrevamp$setPrestigeEligibility(boolean known,
+    public void overhaul$setPrestigeEligibility(boolean known,
             boolean eligible) {
         overhaul$prestigeEligibilityKnown = known;
         overhaul$prestigeEligible = eligible;
@@ -86,9 +86,9 @@ public abstract class StatsDataPrestigeDataMixin
         StatsData self = (StatsData) (Object) this;
         boolean eligible =
                 PrestigeSystem.canPrestigeAuthoritative(self);
-        dmzrevamp$setPrestigeEligibility(true, eligible);
+        overhaul$setPrestigeEligibility(true, eligible);
         cir.getReturnValue().putInt(OVERHAUL$PRESTIGE_COUNT_KEY,
-                dmzrevamp$getPrestigeCount());
+                overhaul$getPrestigeCount());
         cir.getReturnValue().putBoolean(OVERHAUL$PRESTIGE_ELIGIBLE_KEY,
                 eligible);
     }
@@ -105,12 +105,12 @@ public abstract class StatsDataPrestigeDataMixin
         if (tag != null
                 && tag.contains(OVERHAUL$PRESTIGE_COUNT_KEY,
                         Tag.TAG_ANY_NUMERIC)) {
-            dmzrevamp$setPrestigeCount(
+            overhaul$setPrestigeCount(
                     tag.getInt(OVERHAUL$PRESTIGE_COUNT_KEY));
         }
         if (tag != null && tag.contains(OVERHAUL$PRESTIGE_ELIGIBLE_KEY,
                 Tag.TAG_BYTE)) {
-            dmzrevamp$setPrestigeEligibility(true,
+            overhaul$setPrestigeEligibility(true,
                     tag.getBoolean(OVERHAUL$PRESTIGE_ELIGIBLE_KEY));
         }
     }
@@ -125,11 +125,11 @@ public abstract class StatsDataPrestigeDataMixin
     @Inject(method = "copyFrom", at = @At("TAIL"), remap = false)
     private void overhaul$copyPrestige(StatsData oldData, CallbackInfo ci) {
         if (oldData instanceof PrestigeDataAccess oldAccess) {
-            dmzrevamp$setPrestigeCount(
-                    oldAccess.dmzrevamp$getPrestigeCount());
-            dmzrevamp$setPrestigeEligibility(
-                    oldAccess.dmzrevamp$isPrestigeEligibilityKnown(),
-                    oldAccess.dmzrevamp$isPrestigeEligible());
+            overhaul$setPrestigeCount(
+                    oldAccess.overhaul$getPrestigeCount());
+            overhaul$setPrestigeEligibility(
+                    oldAccess.overhaul$isPrestigeEligibilityKnown(),
+                    oldAccess.overhaul$isPrestigeEligible());
         }
     }
 
@@ -147,8 +147,8 @@ public abstract class StatsDataPrestigeDataMixin
             Integer keepPercentage, boolean keepSkills,
             boolean restoreSaiyanTail, CallbackInfo ci) {
         if (keepPercentage == null || keepPercentage != 100) {
-            dmzrevamp$setPrestigeCount(0);
-            dmzrevamp$setPrestigeEligibility(false, false);
+            overhaul$setPrestigeCount(0);
+            overhaul$setPrestigeEligibility(false, false);
         }
     }
 }

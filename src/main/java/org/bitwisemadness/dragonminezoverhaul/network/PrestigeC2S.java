@@ -1,7 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.network;
 
-import com.dmzrevamp.revamp.prestige.PrestigeService;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeService;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;

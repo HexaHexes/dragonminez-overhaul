@@ -1,5 +1,5 @@
 //? if forge {
-package com.dmzrevamp.revamp.prestige;
+package org.bitwisemadness.dragonminezoverhaul.prestige;
 
 import com.dragonminez.common.config.ConfigManager;
 import com.dragonminez.common.config.RaceCharacterConfig;

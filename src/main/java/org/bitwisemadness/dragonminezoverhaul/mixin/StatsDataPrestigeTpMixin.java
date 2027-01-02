@@ -1,7 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin;
 
-import com.dmzrevamp.revamp.prestige.PrestigeSystem;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeSystem;
 import com.dragonminez.common.stats.StatsData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

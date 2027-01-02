@@ -1,5 +1,5 @@
 //? if forge {
-package com.dmzrevamp.client;
+package org.bitwisemadness.dragonminezoverhaul.client;
 
 import com.dragonminez.client.gui.buttons.TexturedTextButton;
 import com.dragonminez.client.gui.character.util.ScaledScreen;
@@ -20,7 +20,7 @@ import org.bitwisemadness.dragonminezoverhaul.network.PrestigeC2S;
  * screen.
  *
  * <p>Sparking opens this class by name and constructor signature
- * ({@code com.dmzrevamp.client.PrestigeConfirmationScreen(Screen)}), so
+ * ({@code org.bitwisemadness.dragonminezoverhaul.client.PrestigeConfirmationScreen(Screen)}), so
  * the package, class name and public {@code (Screen)} constructor are a
  * contract, not a choice.</p>
  */
@@ -33,7 +33,7 @@ public final class PrestigeConfirmationScreen extends ScaledScreen {
 
     public PrestigeConfirmationScreen(Screen parent) {
         super(Component.translatable(
-                "gui.dmzrevamp.prestige.confirmation.title"));
+                "gui.dragonminez_overhaul.prestige.confirmation.title"));
         this.parent = parent;
     }
 
@@ -43,11 +43,11 @@ public final class PrestigeConfirmationScreen extends ScaledScreen {
         int y = getUiHeight() / 2 + 42;
         addRenderableWidget(button(uiWidth / 2 - 79, y,
                 Component.translatable(
-                        "gui.dmzrevamp.prestige.confirmation.cancel"),
+                        "gui.dragonminez_overhaul.prestige.confirmation.cancel"),
                 ignored -> minecraft.setScreen(parent)));
         addRenderableWidget(button(uiWidth / 2 + 5, y,
                 Component.translatable(
-                        "gui.dmzrevamp.prestige.confirmation.confirm"),
+                        "gui.dragonminez_overhaul.prestige.confirmation.confirm"),
                 ignored -> {
                     OverhaulNetwork.CHANNEL.sendToServer(
                             new PrestigeC2S());
@@ -81,7 +81,7 @@ public final class PrestigeConfirmationScreen extends ScaledScreen {
         int uiWidth = getUiWidth();
         int y = getUiHeight() / 2 - 62;
         Component warning = Component.translatable(
-                "gui.dmzrevamp.prestige.confirmation.warning")
+                "gui.dragonminez_overhaul.prestige.confirmation.warning")
                 .withStyle(style -> style.withFont(DMZ_FONT));
         beginUiScale(graphics);
         for (var line : font.split(warning, Math.min(360, uiWidth - 40))) {

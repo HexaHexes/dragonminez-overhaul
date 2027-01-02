@@ -1,7 +1,7 @@
 //? if forge {
-package com.dmzrevamp.revamp.prestige;
+package org.bitwisemadness.dragonminezoverhaul.prestige;
 
-import com.dmzrevamp.compat.DmzPrestigeCompat;
+import org.bitwisemadness.dragonminezoverhaul.compat.DmzPrestigeCompat;
 import com.dragonminez.common.stats.StatsData;
 import org.bitwisemadness.dragonminezoverhaul.config.OverhaulConfig;
 
@@ -53,7 +53,7 @@ public final class PrestigeSystem {
      */
     public static int count(StatsData data) {
         return data instanceof PrestigeDataAccess access
-                ? access.dmzrevamp$getPrestigeCount() : 0;
+                ? access.overhaul$getPrestigeCount() : 0;
     }
 
     /**
@@ -64,7 +64,7 @@ public final class PrestigeSystem {
      */
     public static void setCount(StatsData data, int count) {
         if (data instanceof PrestigeDataAccess access) {
-            access.dmzrevamp$setPrestigeCount(count);
+            access.overhaul$setPrestigeCount(count);
         }
     }
 
@@ -79,8 +79,8 @@ public final class PrestigeSystem {
             return false;
         }
         if (data instanceof PrestigeDataAccess access
-                && access.dmzrevamp$isPrestigeEligibilityKnown()) {
-            return access.dmzrevamp$isPrestigeEligible();
+                && access.overhaul$isPrestigeEligibilityKnown()) {
+            return access.overhaul$isPrestigeEligible();
         }
         return canPrestigeAuthoritative(data);
     }

@@ -1,7 +1,7 @@
 package org.bitwisemadness.dragonminezoverhaul;
 
 import com.mojang.logging.LogUtils;
-import com.dmzrevamp.compat.DmzPrestigeCompat;
+import org.bitwisemadness.dragonminezoverhaul.compat.DmzPrestigeCompat;
 //? if neoforge {
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
