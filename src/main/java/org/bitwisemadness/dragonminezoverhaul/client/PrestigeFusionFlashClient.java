@@ -1,5 +1,5 @@
 //? if forge {
-package com.dmzrevamp.client;
+package org.bitwisemadness.dragonminezoverhaul.client;
 
 import com.dragonminez.client.render.effects.AuraRenderer;
 import java.lang.reflect.Field;

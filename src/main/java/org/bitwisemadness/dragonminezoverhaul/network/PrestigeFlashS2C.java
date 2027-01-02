@@ -1,7 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.network;
 
-import com.dmzrevamp.client.PrestigeFusionFlashClient;
+import org.bitwisemadness.dragonminezoverhaul.client.PrestigeFusionFlashClient;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;

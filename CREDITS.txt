@@ -18,22 +18,28 @@ EmptyAttackSprintGraceMixin and SpeedRevampClientEvents, and the
 sprint-exhaustion extra) derives from the same project under the
 same license.
 
-The gui.dmzrevamp.* speed and swim/dash tooltip strings in
+The gui.dragonminez_overhaul.* speed and swim/dash tooltip strings in
 assets/dragonminez_overhaul/lang/en_us.json are copied verbatim from
 the same project (they light up when the OverhaulGate seam opens
 Sparking's statistics branches), used under the same license.
 
 The gui.dragonminez.character_stats.spd* and
-gui.dmzrevamp.character_stats.spd* strings are likewise copied from
-the same project (Sparking's statistics branches reference them and
-neither DMZ nor Sparking ships them), used under the same license.
+gui.dragonminez_overhaul.character_stats.spd*, res.desc, ki_damage,
+max_energy, defense, tutorial and quest_tree.preview strings are
+likewise copied from the same project (Sparking's statistics and quest
+branches reference them and neither DMZ nor Sparking ships them), used
+under the same license. dmzsparking 1.5.1 still requests that family
+under its legacy gui.dmzrevamp.* names from its own bytecode, so
+TranslatableKeyBridgeMixin (with LangKeyBridge) rewrites those keys
+onto the gui.dragonminez_overhaul.* namespace as translation
+components are constructed.
 
-The prestige feature (com.dmzrevamp.revamp.prestige.PrestigeSystem,
-PrestigeService and PrestigeDataAccess, com.dmzrevamp.compat.
-DmzPrestigeCompat, com.dmzrevamp.client.PrestigeConfirmationScreen and
+The prestige feature (org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeSystem,
+PrestigeService and PrestigeDataAccess, org.bitwisemadness.dragonminezoverhaul.compat.
+DmzPrestigeCompat, org.bitwisemadness.dragonminezoverhaul.client.PrestigeConfirmationScreen and
 PrestigeFusionFlashClient, the StatsData prestige mixins, the
 OverhaulStats prestige seam, the PrestigeC2S/PrestigeFlashS2C packets,
-the "prestige" config keys and the gui.dmzrevamp.* prestige strings)
+the "prestige" config keys and the gui.dragonminez_overhaul.* prestige strings)
 derives from the same project under the same license. Our implementation
 diverges where the owner ruled: eligibility follows DragonMineZ's own
 level cap instead of the absorbed mod's prestige saga, TP is scaled at

@@ -1,5 +1,5 @@
 //? if forge {
-package com.dmzrevamp.revamp.prestige;
+package org.bitwisemadness.dragonminezoverhaul.prestige;
 
 /**
  * The prestige counters DragonMine Z carries on {@code StatsData}
@@ -10,14 +10,14 @@ package com.dmzrevamp.revamp.prestige;
  */
 public interface PrestigeDataAccess {
 
-    int dmzrevamp$getPrestigeCount();
+    int overhaul$getPrestigeCount();
 
-    void dmzrevamp$setPrestigeCount(int count);
+    void overhaul$setPrestigeCount(int count);
 
-    boolean dmzrevamp$isPrestigeEligibilityKnown();
+    boolean overhaul$isPrestigeEligibilityKnown();
 
-    boolean dmzrevamp$isPrestigeEligible();
+    boolean overhaul$isPrestigeEligible();
 
-    void dmzrevamp$setPrestigeEligibility(boolean known, boolean eligible);
+    void overhaul$setPrestigeEligibility(boolean known, boolean eligible);
 }
 //?}

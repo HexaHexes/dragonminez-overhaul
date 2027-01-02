@@ -1,5 +1,5 @@
 //? if forge {
-package com.dmzrevamp.compat;
+package org.bitwisemadness.dragonminezoverhaul.compat;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

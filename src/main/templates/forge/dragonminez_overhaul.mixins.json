@@ -31,7 +31,8 @@
     "StatsDataPrestigeDataMixin",
     "StatsDataPrestigeTpMixin",
     "ProgressionBalanceMixin",
-    "GravityBalanceMixin"
+    "GravityBalanceMixin",
+    "TranslatableKeyBridgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

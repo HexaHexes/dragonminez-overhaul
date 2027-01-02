@@ -1,7 +1,7 @@
 //? if forge {
 package org.bitwisemadness.dragonminezoverhaul.mixin.client;
 
-import com.dmzrevamp.revamp.prestige.PrestigeSystem;
+import org.bitwisemadness.dragonminezoverhaul.prestige.PrestigeSystem;
 import com.dragonminez.common.config.TpSource;
 import com.dragonminez.common.stats.StatsData;
 import java.util.List;
